@@ -17,16 +17,27 @@ export default function AppLayout() {
         'Coordinador/Técnico',
     ].includes(user.rol)
 
+    const esAdministrador = user.rol === 'Administrador'
+
+    const enlacesCatalogo = puedeConsultarCategorias
+        ? [
+              { to: '/tecnicos', texto: 'Técnicos' },
+              { to: '/especialidades', texto: 'Especialidades' },
+              { to: '/repuestos', texto: 'Repuestos' },
+              { to: '/proveedores', texto: 'Proveedores' },
+          ]
+        : []
+
     function cerrarSesion() {
         authService.logout()
         navigate('/login', { replace: true })
     }
 
     function estiloEnlace({ isActive }) {
-        return `rounded-md px-3 py-2 text-sm ${
+        return `rounded-md px-3.5 py-2 text-[0.95rem] font-medium tracking-wide text-white transition-colors ${
             isActive
-                ? 'bg-white/15 font-medium text-white'
-                : 'text-white/80 hover:bg-white/10 hover:text-white'
+                ? 'bg-white/25 underline decoration-2 underline-offset-8'
+                : 'hover:bg-white/15'
         }`
     }
 
@@ -81,6 +92,25 @@ export default function AppLayout() {
                                 Alertas de stock
                             </NavLink>
                         )}
+
+                        {enlacesCatalogo.map((enlace) => (
+                            <NavLink
+                                key={enlace.to}
+                                to={enlace.to}
+                                className={estiloEnlace}
+                            >
+                                {enlace.texto}
+                            </NavLink>
+                        ))}
+
+                        {esAdministrador && (
+                            <NavLink
+                                to="/usuarios"
+                                className={estiloEnlace}
+                            >
+                                Usuarios
+                            </NavLink>
+                        )}
                     </nav>
 
                     <div className="flex flex-wrap items-center gap-3">
@@ -88,7 +118,6 @@ export default function AppLayout() {
                             <p className="font-medium">
                                 {user.nombreCompleto}
                             </p>
-
                             <p className="text-white/75">
                                 {user.rol}
                             </p>

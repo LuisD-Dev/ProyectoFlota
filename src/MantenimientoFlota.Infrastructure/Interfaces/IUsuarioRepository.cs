@@ -11,6 +11,7 @@ public interface IUsuarioRepository
     Task<Usuario> CreateAsync(Usuario usuario);
     Task UpdateAsync(Usuario usuario);
     Task DesactivarAsync(int id);
+    Task ActivarAsync(int id);
     Task<string?> GetRoleNameAsync(int rolId);
     Task RegistrarAccesoAsync(
     int usuarioId,

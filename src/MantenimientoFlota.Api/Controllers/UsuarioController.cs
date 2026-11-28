@@ -34,4 +34,8 @@ public sealed class UsuarioController(IUsuarioService service) : ControllerBase
     /// <summary>Desactivar sin eliminar el usuario ni su actividad.</summary>
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DesactivarAsync(int id) => this.FromResult(await service.DesactivarAsync(id));
+
+    /// <summary>Volver a activar un usuario desactivado.</summary>
+    [HttpPatch("{id:int}/activar")]
+    public async Task<IActionResult> ActivarAsync(int id) => this.FromResult(await service.ActivarAsync(id));
 }

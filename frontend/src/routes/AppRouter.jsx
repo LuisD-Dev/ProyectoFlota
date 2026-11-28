@@ -16,6 +16,14 @@ import OrdenDetallePage from '@/features/ordenes/pages/OrdenDetallePage'
 
 import StockAlertsPage from '@/features/stock/pages/StockAlertsPage'
 
+import TecnicosPage from '@/features/tecnicos/pages/TecnicosPage'
+import TecnicoDetallePage from '@/features/tecnicos/pages/TecnicoDetallePage'
+import EspecialidadesPage from '@/features/especialidades/pages/EspecialidadesPage'
+import RepuestosPage from '@/features/repuestos/pages/RepuestosPage'
+import RepuestoDetallePage from '@/features/repuestos/pages/RepuestoDetallePage'
+import ProveedoresPage from '@/features/proveedores/pages/ProveedoresPage'
+import UsuariosPage from '@/features/usuarios/pages/UsuariosPage'
+
 import ProtectedRoute from '@/routes/ProtectedRoute'
 
 export const router = createBrowserRouter([
@@ -47,16 +55,44 @@ export const router = createBrowserRouter([
                         element: <CategoriasPage />,
                     },
                     {
+                        path: 'alertas-stock',
+                        element: <StockAlertsPage />,
+                    },
+                    {
+                        path: 'tecnicos',
+                        element: <TecnicosPage />,
+                    },
+                    {
+                        path: 'tecnicos/:id',
+                        element: <TecnicoDetallePage />,
+                    },
+                    {
+                        path: 'especialidades',
+                        element: <EspecialidadesPage />,
+                    },
+                    {
+                        path: 'repuestos',
+                        element: <RepuestosPage />,
+                    },
+                    {
+                        path: 'repuestos/:id',
+                        element: <RepuestoDetallePage />,
+                    },
+                    {
+                        path: 'proveedores',
+                        element: <ProveedoresPage />,
+                    },
+                    {
+                        path: 'usuarios',
+                        element: <UsuariosPage />,
+                    },
+                    {
                         path: 'ordenes',
                         element: <OrdenesPage />,
                     },
                     {
                         path: 'ordenes/:id',
                         element: <OrdenDetallePage />,
-                    },
-                    {
-                        path: 'alertas-stock',
-                        element: <StockAlertsPage />,
                     },
                 ],
             },

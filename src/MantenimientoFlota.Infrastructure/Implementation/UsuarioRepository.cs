@@ -65,6 +65,14 @@ public class UsuarioRepository : IUsuarioRepository
         await transaction.CommitAsync();
     }
 
+    public async Task ActivarAsync(int id)
+    {
+        var actual = await _context.Usuarios.SingleOrDefaultAsync(x => x.Id == id)
+            ?? throw new MantenimientoFlota.Domain.Exceptions.ResourceNotFoundException("No se encontró el usuario.");
+        actual.Activo = true;
+        await _context.SaveChangesAsync();
+    }
+
     private async Task ProtegerAdministradorAsync(Usuario actual, int rolNuevo, bool activoNuevo)
     {
         var admin = MantenimientoFlota.Infrastructure.Data.Seed.SeedIds.RolAdministrador;
