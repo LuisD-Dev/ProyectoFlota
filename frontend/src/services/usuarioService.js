@@ -25,6 +25,10 @@ export const usuarioService = {
         return httpClient.put(`Usuario/${id}`, datos)
     },
 
+    activar(id) {
+        return httpClient.patch(`Usuario/${id}/activar`)
+    },
+
     // Desactivación lógica: el usuario no se borra, queda inactivo.
     desactivar(id) {
         return httpClient.delete(`Usuario/${id}`)

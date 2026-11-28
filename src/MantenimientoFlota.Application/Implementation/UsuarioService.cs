@@ -60,4 +60,11 @@ public sealed class UsuarioService(IUsuarioRepository repository, IMapper mapper
         await repository.DesactivarAsync(id);
         return Result<object?>.Success(null, 200, "OK", "Usuario desactivado.");
     }
+
+    public async Task<Result<object?>> ActivarAsync(int id)
+    {
+        await BuscarAsync(id);
+        await repository.ActivarAsync(id);
+        return Result<object?>.Success(null, 200, "OK", "Usuario activado.");
+    }
 }

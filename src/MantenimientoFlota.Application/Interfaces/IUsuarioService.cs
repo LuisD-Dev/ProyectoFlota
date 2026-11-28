@@ -10,4 +10,5 @@ public interface IUsuarioService
     Task<Result<UsuarioDto>> CreateAsync(CrearUsuarioDto dto);
     Task<Result<object?>> UpdateAsync(int id, ActualizarUsuarioDto dto);
     Task<Result<object?>> DesactivarAsync(int id);
+    Task<Result<object?>> ActivarAsync(int id);
 }

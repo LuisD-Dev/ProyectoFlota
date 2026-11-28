@@ -44,6 +44,34 @@ export default function UsuariosPage() {
     const [desactivando, setDesactivando] = useState(false)
     const [errorDesactivar, setErrorDesactivar] = useState(null)
 
+    const [activar, setActivar] = useState(null)
+    const [activando, setActivando] = useState(false)
+    const [errorActivar, setErrorActivar] = useState(null)
+
+    function cancelarActivar() {
+        if (activando) return
+        setActivar(null)
+        setErrorActivar(null)
+    }
+
+    async function confirmarActivar() {
+        if (!activar || activando) return
+
+        setActivando(true)
+        setErrorActivar(null)
+
+        try {
+            await usuarioService.activar(activar.id)
+            toast.success('Usuario activado correctamente.')
+            setActivar(null)
+            reload()
+        } catch (err) {
+            setErrorActivar(getErrorMessage(err))
+        } finally {
+            setActivando(false)
+        }
+    }
+
     function cancelarDesactivar() {
         if (desactivando) return
         setDesactivar(null)
@@ -172,6 +200,19 @@ export default function UsuariosPage() {
                                                 >
                                                     Editar
                                                 </Button>
+                                                {!item.activo && (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="border-emerald-300 text-emerald-800"
+                                                        onClick={() => {
+                                                            setErrorActivar(null)
+                                                            setActivar(item)
+                                                        }}
+                                                    >
+                                                        Activar
+                                                    </Button>
+                                                )}
                                                 {item.activo && (
                                                     <Button
                                                         variant="outline"
@@ -213,6 +254,21 @@ export default function UsuariosPage() {
                     onClose={() => setDetalleId(null)}
                 />
             )}
+
+            <ConfirmDialog
+                open={activar !== null}
+                title="Activar usuario"
+                description={
+                    activar
+                        ? `¿Desea volver a activar al usuario "${activar.login}"? Podrá iniciar sesión nuevamente.`
+                        : ''
+                }
+                confirmText="Activar"
+                loading={activando}
+                error={errorActivar}
+                onConfirm={confirmarActivar}
+                onCancel={cancelarActivar}
+            />
 
             <ConfirmDialog
                 open={desactivar !== null}
