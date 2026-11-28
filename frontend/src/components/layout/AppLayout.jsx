@@ -17,6 +17,17 @@ export default function AppLayout() {
         'Coordinador/Técnico',
     ].includes(user.rol)
 
+    const esAdministrador = user.rol === 'Administrador'
+
+    const enlacesCatalogo = puedeConsultarCategorias
+        ? [
+              { to: '/tecnicos', texto: 'Técnicos' },
+              { to: '/especialidades', texto: 'Especialidades' },
+              { to: '/repuestos', texto: 'Repuestos' },
+              { to: '/proveedores', texto: 'Proveedores' },
+          ]
+        : []
+
     function cerrarSesion() {
         authService.logout()
         navigate('/login', { replace: true })
@@ -72,6 +83,25 @@ export default function AppLayout() {
                         >
                             Órdenes
                         </NavLink>
+
+                        {enlacesCatalogo.map((enlace) => (
+                            <NavLink
+                                key={enlace.to}
+                                to={enlace.to}
+                                className={estiloEnlace}
+                            >
+                                {enlace.texto}
+                            </NavLink>
+                        ))}
+
+                        {esAdministrador && (
+                            <NavLink
+                                to="/usuarios"
+                                className={estiloEnlace}
+                            >
+                                Usuarios
+                            </NavLink>
+                        )}
                     </nav>
 
                     <div className="flex flex-wrap items-center gap-3">

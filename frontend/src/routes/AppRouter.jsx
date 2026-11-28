@@ -8,6 +8,13 @@ import ActivosPage from '@/features/activos/pages/ActivosPage'
 import ActivoDetallePage from '@/features/activos/pages/ActivoDetallePage'
 import CategoriasPage from '@/features/categorias/pages/CategoriasPage'
 import OrdenesPage from '@/features/ordenes/pages/OrdenesPage'
+import TecnicosPage from '@/features/tecnicos/pages/TecnicosPage'
+import TecnicoDetallePage from '@/features/tecnicos/pages/TecnicoDetallePage'
+import EspecialidadesPage from '@/features/especialidades/pages/EspecialidadesPage'
+import RepuestosPage from '@/features/repuestos/pages/RepuestosPage'
+import RepuestoDetallePage from '@/features/repuestos/pages/RepuestoDetallePage'
+import ProveedoresPage from '@/features/proveedores/pages/ProveedoresPage'
+import UsuariosPage from '@/features/usuarios/pages/UsuariosPage'
 import ProtectedRoute from '@/routes/ProtectedRoute'
 import OrdenDetallePage from '@/features/ordenes/pages/OrdenDetallePage'
 
@@ -38,6 +45,34 @@ export const router = createBrowserRouter([
                     {
                         path: 'categorias',
                         element: <CategoriasPage />,
+                    },
+                    {
+                        path: 'tecnicos',
+                        element: <TecnicosPage />,
+                    },
+                    {
+                        path: 'tecnicos/:id',
+                        element: <TecnicoDetallePage />,
+                    },
+                    {
+                        path: 'especialidades',
+                        element: <EspecialidadesPage />,
+                    },
+                    {
+                        path: 'repuestos',
+                        element: <RepuestosPage />,
+                    },
+                    {
+                        path: 'repuestos/:id',
+                        element: <RepuestoDetallePage />,
+                    },
+                    {
+                        path: 'proveedores',
+                        element: <ProveedoresPage />,
+                    },
+                    {
+                        path: 'usuarios',
+                        element: <UsuariosPage />,
                     },
                     {
                         path: 'ordenes',
