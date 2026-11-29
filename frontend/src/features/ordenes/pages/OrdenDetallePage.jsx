@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router'
+import { Link, useOutletContext, useParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -9,6 +9,8 @@ import {
     CardTitle,
 } from '@/components/ui/card'
 
+import OrdenProcesoPanel from '@/features/ordenes/components/OrdenProcesoPanel'
+import EstadoActivoBadge from '@/features/activos/components/EstadoActivoBadge'
 import { useOrden } from '@/hooks/useOrden'
 import { getErrorMessage } from '@/utils/apiError'
 import { parseApiUtcDate } from '@/utils/format'
@@ -49,6 +51,7 @@ function Dato({ titulo, children }) {
 
 export default function OrdenDetallePage() {
     const { id } = useParams()
+    const { user } = useOutletContext()
     const numeroId = Number(id)
 
     const idValido =
@@ -174,9 +177,13 @@ export default function OrdenDetallePage() {
                                 <Dato titulo="Nombre">
                                     {orden.activoNombre}
                                 </Dato>
+                                <Dato titulo="Estado del activo">
+                                    <EstadoActivoBadge estado={orden.activo.estado} />
+                                </Dato>
                             </dl>
                         </CardContent>
                     </Card>
+                    <OrdenProcesoPanel orden={orden} user={user} onUpdated={reload} />
                 </>
             )}
         </section>

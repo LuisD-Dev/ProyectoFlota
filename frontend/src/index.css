@@ -129,3 +129,19 @@
     }
 }
 /* Tema de flota: azul petroleo y acentos turquesa. */
+
+/* El contenido ancho se desplaza dentro de su tabla, sin ensanchar la página. */
+@layer base {
+  body { min-width: 320px; }
+  #root { width: 100%; min-width: 0; }
+  main > *, [data-slot="card"], [data-slot="card-content"] { min-width: 0; }
+  [data-slot="table-container"] { max-width: 100%; overscroll-behavior-x: contain; }
+  [data-slot="dialog-content"] { max-height: 90svh; overflow-y: auto; }
+  dl dd, [data-slot="card-title"], [data-slot="dialog-title"] { overflow-wrap: anywhere; }
+  @media (max-width: 639px) {
+    input, select, textarea { font-size: 16px; min-height: 44px; }
+    [role="combobox"] { min-height: 44px; }
+    [data-slot="button"] { min-height: 44px; }
+    [data-slot="dialog-content"] { padding: 1rem; }
+  }
+}

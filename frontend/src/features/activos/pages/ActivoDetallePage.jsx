@@ -9,9 +9,11 @@ import {
     CardTitle,
 } from '@/components/ui/card'
 
+import ActivoHistorial from '@/features/activos/components/ActivoHistorial'
 import ActivoImagen from '@/features/activos/components/ActivoImagen'
 import { useActivo } from '@/hooks/useActivo'
 import { getErrorMessage } from '@/utils/apiError'
+import { formatFechaHora } from '@/utils/format'
 import ActivoAcciones from '@/features/activos/components/ActivoAcciones'
 
 
@@ -128,7 +130,7 @@ export default function ActivoDetallePage() {
                         </Dato>
 
                         <Dato label="Antigüedad">
-                            {activo.antiguedadAnios} años
+                            {activo.antiguedadAnios} {activo.antiguedadAnios === 1 ? 'año' : 'años'}
                         </Dato>
 
                         <Dato label="Kilometraje">
@@ -163,6 +165,7 @@ export default function ActivoDetallePage() {
                 </CardContent>
             </Card>
 
+            <ActivoHistorial key={`${activo.id}-${activo.estado}`} activoId={activo.id} />
             <ActivoImagen
                 key={`${activo.id}-${activo.imagenUrl}`}
                 activo={activo}
@@ -207,7 +210,7 @@ export default function ActivoDetallePage() {
                                     </p>
 
                                     <p className="mt-1 text-sm text-muted-foreground">
-                                        Fecha de solicitud: {orden.fechaSolicitud}
+                                        Fecha de solicitud: {formatFechaHora(orden.fechaSolicitud)}
                                     </p>
                                 </li>
                             ))}

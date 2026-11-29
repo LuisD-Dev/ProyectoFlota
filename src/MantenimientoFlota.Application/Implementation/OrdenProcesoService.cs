@@ -132,6 +132,11 @@ public sealed class OrdenProcesoService(
             ?? throw new InvalidRequestException(
                 "El estado es obligatorio.");
 
+        if ((nuevo is E.Aprobada or E.Rechazada) && user.Rol != NombresRol.Administrador)
+        {
+            throw new ForbiddenException("Solo un administrador puede aprobar o rechazar una orden.");
+        }
+
         var permitido = orden.EstadoActual switch
         {
             E.Solicitada =>
@@ -147,7 +152,7 @@ public sealed class OrdenProcesoService(
                 nuevo is E.Completada or E.Cancelada,
 
             E.EnEsperaDeRepuesto =>
-                nuevo == E.EnEjecucion,
+                nuevo is E.EnEjecucion or E.Cancelada,
 
             _ => false
         };
@@ -285,7 +290,7 @@ public sealed class OrdenProcesoService(
 
         if (nuevo == E.Completada ||
             (nuevo == E.Cancelada &&
-             orden.EstadoActual == E.EnEjecucion))
+             orden.EstadoActual is E.EnEjecucion or E.EnEsperaDeRepuesto))
         {
             CambiarActivo(
                 orden.Activo,

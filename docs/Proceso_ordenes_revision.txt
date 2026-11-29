@@ -1,0 +1,47 @@
+REVISIÓN DEL PROCESO DE ÓRDENES — 29/11/2026
+
+Base de trabajo: main fbedf5d, con el historial y los cambios de Belén integrados por fast-forward. Los cambios de esta revisión todavía no están confirmados ni publicados.
+
+IMPLEMENTADO
+- Formularios de diagnóstico, aprobación/programación, rechazo, inicio, reanudación, cancelación y cierre desde el detalle de la orden.
+- Registro de técnico y horas; consumo de un repuesto por envío; consulta de tarifas, costos unitarios, subtotales e historiales.
+- Historial de cambios de estado del activo y estado actual en la orden.
+- Aprobación/rechazo exclusivos del Administrador, comprobados también en la API.
+- Administrador y Coordinador/Técnico pueden diagnosticar, ejecutar, registrar consumos y cerrar. Solicitante/Consulta conserva lectura de sus propias órdenes y no recibe controles de gestión.
+- Cancelación desde Solicitada, Diagnosticada, Aprobada, En ejecución y En espera de repuesto. Los estados finales no se reabren.
+- Cancelar durante ejecución o espera devuelve el activo a Operativo bajo la regla actual de una sola orden en ejecución por activo. Los consumos anteriores se conservan, sin reintegro; las líneas pendientes no se consumen.
+- Fechas UTC sin sufijo interpretadas correctamente antes de mostrarlas en hora local; la programación se convierte de hora local a UTC.
+- La longitud mínima de contraseña del formulario coincide con los 12 caracteres requeridos por la API, manteniendo el límite BCrypt de 72 bytes UTF-8.
+
+VALIDACIÓN
+- Compilación de la API en RevisionQA: sin errores ni advertencias.
+- Compilación del frontend y revisión de código: correctas. Vite conserva el aviso de tamaño del archivo JavaScript principal; no impide compilar.
+- tests/verificar_bloques_belen.py: 125 verificaciones correctas, incluidos permisos de aprobación/rechazo, cancelación durante espera, concurrencia y rollback ante fallo SQL.
+- SignalR: 49 verificaciones del script del repositorio correctas. La comprobación ampliada de esta revisión también pasó sus 55 verificaciones, incluida reactivación de usuarios.
+- Navegador: diagnóstico, aprobación, ejecución como Coordinador/Técnico, dos horas de Carlos Méndez a 18.500, consumo de un filtro a 4.850, espera al solicitar 100 filtros de aire con stock 24, bloqueo al reanudar sin stock, reposición administrativa a 150, reanudación y cierre.
+- Costo final observado: 37.000 + 4.850 + 725.000 = 766.850 colones. El activo quedó Operativo y la orden Completada, sin controles de edición; historiales verificados.
+- Sin errores de consola del navegador en ese recorrido.
+- Todo se ejecutó sobre bases nuevas con prefijo MantenimientoFlotaDb_QA_Belen_; la base habitual no fue utilizada por estas pruebas.
+
+PENDIENTES PARA EL CIERRE GENERAL
+Esta revisión cubre el proceso ordinario existente; no incorpora aún órdenes de emergencia concurrentes, lecturas y seguimiento preventivo por kilometraje, entradas de stock con historial propio, recomendación ponderada de proveedores, reportes ni datos demo de todos los estados. También quedan documentación general, revisión del escrito definitivo y preparación de entrega. Para los reportes debe consultarse el enunciado que define las familias A y B; las instrucciones de entrega remiten a ese documento.
+
+
+PRUEBAS VISIBLES Y RENOVACIÓN DEL INICIO — 29/11/2026
+Esta segunda sesión se realizó en localhost:5173 contra la base habitual que estaba usando el usuario, con registros nuevos identificados como Prueba UI. No se alteraron los catálogos originales ni la orden completada por el usuario.
+- Categoría Prueba UI 29NOV: alta válida y rechazo de nombre vacío.
+- Activo VEH-REVISION-UI-001: alta, categoría y búsqueda por código.
+- Proveedor Prueba UI - Proveedor 29NOV: alta y consulta.
+- Repuesto REP-UI-29NOV: rechazo de stock negativo; alta con stock 6 y mínimo 5; oferta de proveedor a 1250,50 y entrega 2 días.
+- Técnico Prueba UI - Técnico 29NOV, identificación QA-UI-29NOV: alta con tarifa 12500,75 y asociación de Mecánica general, nivel Avanzado y fecha 15/01/2024.
+- Especialidad Prueba UI - Especialidad 29NOV: alta y edición de descripción.
+- Usuarios: consulta administrativa de admin, coordinador y solicitante con sus roles correctos.
+- Orden de prueba ID 15: diagnóstico y aprobación por Administrador; fecha obligatoria; ejecución por Coordinador/Técnico; rechazo de cierre sin técnico; rechazo de técnico no disponible; dos horas de Carlos a 18500; rechazo de asignación duplicada.
+- Consumo de dos unidades del repuesto propio: stock 6 a 4, subtotal 2501; alerta SignalR recibida en una segunda pestaña sin recargar.
+- Pedido adicional de diez unidades: espera sin descuento parcial, reanudación bloqueada sin stock; reposición por Administrador a 20 y reanudación con descuento a 10.
+- Cierre: costo final 37000 + 2501 + 12505 = 52006 colones; activo Operativo, orden Completada, historiales presentes y controles de edición retirados.
+- Solicitante: inicio muestra solo su orden; acceso a la orden de otro usuario rechazado; acceso directo a Usuarios rechazado; recarga mantiene sesión y salir vuelve a exigir autenticación.
+- Nuevo inicio: componentes y colores comunes al resto de módulos; resumen calculado de órdenes reales visibles por rol, estados en órdenes recientes, accesos a módulos y catálogos según permisos, consulta con carga/error/reintento.
+- Diseño: menú desplegable en celular/tablet, tablas con desplazamiento interno, botones y controles táctiles, paginación adaptada y ventanas con altura limitada. Inicio verificado a 390 y 1280 px sin desbordamiento horizontal.
+- Compilación del frontend y lint correctos; persiste el aviso previo de tamaño del paquete JavaScript principal.
+Los registros de prueba se conservaron para revisión. No se realizaron bajas/eliminaciones permanentes en esta sesión ni se afirma cobertura exhaustiva de todos los caminos posibles.

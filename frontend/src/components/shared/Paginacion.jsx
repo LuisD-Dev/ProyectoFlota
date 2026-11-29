@@ -16,7 +16,7 @@ export default function Paginacion({
                 {Math.max(1, totalPages)}
             </p>
 
-            <div className="flex gap-2">
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
                 <Button
                     variant="outline"
                     disabled={page <= 1}

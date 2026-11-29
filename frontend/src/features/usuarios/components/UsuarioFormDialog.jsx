@@ -105,7 +105,7 @@ export default function UsuarioFormDialog({ usuario, roles, onClose, onSaved }) 
                         <Campo
                             id="password"
                             label="Contraseña inicial"
-                            hint="Entre 12 y 72 caracteres."
+                            hint="Al menos 12 caracteres y máximo 72 bytes UTF-8."
                             error={errors.password}
                         >
                             {(props) => (

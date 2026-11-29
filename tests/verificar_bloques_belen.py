@@ -113,12 +113,14 @@ def verify():
     hist = call('GET', ruta+'/historial')
     assert len(hist)==1 and hist[0]['usuarioId']==s1_user['id']
     def estado(n, extra=None, expected=200):
-        return call('PATCH', ruta+'/estado', {'estado':n, **(extra or {})}, expected, coord)
+        return call('PATCH', ruta+'/estado', {'estado':n, **(extra or {})}, expected, admin if n in (2, 3) else coord)
     estado(6, expected=409)
     estado(1, expected=400)
     estado(1, {'especialidadRequeridaId':esp['id']})
     assert call('GET', ruta)['especialidadRequeridaId']==esp['id']
     estado(1, expected=409)
+    call('PATCH', ruta+'/estado', {'estado':2}, expected=403, token=coord)
+    call('PATCH', ruta+'/estado', {'estado':3}, expected=403, token=coord)
     estado(2, expected=400)
     estado(2, {'fechaProgramada':(datetime.now(timezone.utc)+timedelta(days=1)).isoformat().replace('+00:00','Z')})
     estado(4)
@@ -172,7 +174,7 @@ def verify():
         o=orden(activo_id)
         path=f"OrdenMantenimiento/{o['id']}/estado"
         call('PATCH',path,{'estado':1,'especialidadRequeridaId':esp['id']},token=coord)
-        call('PATCH',path,{'estado':2,'fechaProgramada':(datetime.now(timezone.utc)+timedelta(days=1)).isoformat().replace('+00:00','Z')},token=coord)
+        call('PATCH',path,{'estado':2,'fechaProgramada':(datetime.now(timezone.utc)+timedelta(days=1)).isoformat().replace('+00:00','Z')},token=admin)
         call('PATCH',path,{'estado':4},token=coord)
         return o['id']
     o1, o2 = preparar_ejecucion(a), preparar_ejecucion(other['id'])
@@ -199,6 +201,21 @@ def verify():
     after=stock(rid1)
     assert after==before-5 and after>=0
     RESULTADOS.append({'caso':'consumos concurrentes: sin stock negativo','estados':statuses})
+    # Cancelar una espera libera el activo sin devolver consumos anteriores.
+    cancel_asset = activo('VEH-QA-CANCELAR-001')['id']
+    cancel_id = preparar_ejecucion(cancel_asset)
+    cancel_path = f'OrdenMantenimiento/{cancel_id}'
+    stock_before_cancel = stock(rid2)
+    call('POST', cancel_path+'/repuestos', {'repuestos':[{'repuestoId':rid2,'cantidad':1}]}, token=coord)
+    call('POST', cancel_path+'/repuestos', {'repuestos':[{'repuestoId':rid2,'cantidad':100}]}, token=coord)
+    assert call('GET',cancel_path)['estadoActual']==5
+    call('PATCH',cancel_path+'/estado',{'estado':7,'observacion':'Cancelación durante espera'},token=coord)
+    assert call('GET',cancel_path)['estadoActual']==7
+    assert call('GET',f'Activo/{cancel_asset}')['estado']==0
+    assert stock(rid2)==stock_before_cancel-1
+    assert [x['estadoNuevo'] for x in call('GET',cancel_path+'/historial')]==[0,1,2,4,5,7]
+    call('PATCH',cancel_path+'/estado',{'estado':4},expected=409,token=coord)
+    RESULTADOS.append({'caso':'cancelar espera: activo operativo, historial y consumo conservados'})
     # Auditoría de cambios administrativos; reenvío del mismo estado no duplica.
     free=activo('VEH-QA-PROCESO-003')['id']
     call('PATCH',f'Activo/{free}/estado',{'estado':2})

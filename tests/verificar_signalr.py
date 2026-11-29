@@ -111,7 +111,7 @@ try:
         'tipoMantenimiento':'Preventivo','prioridad':'Alta'},admin,201)
     path=f"OrdenMantenimiento/{order['id']}"
     data('PATCH',path+'/estado',{'estado':1,'especialidadRequeridaId':esp},coord)
-    data('PATCH',path+'/estado',{'estado':2,'fechaProgramada':(datetime.now(timezone.utc)+timedelta(days=1)).isoformat().replace('+00:00','Z')},coord)
+    data('PATCH',path+'/estado',{'estado':2,'fechaProgramada':(datetime.now(timezone.utc)+timedelta(days=1)).isoformat().replace('+00:00','Z')},admin)
     data('PATCH',path+'/estado',{'estado':4},coord)
     data('POST',path+'/repuestos',{'repuestos':[{'repuestoId':rid,'cantidad':2}]},coord)
     alert(rid,6,4)

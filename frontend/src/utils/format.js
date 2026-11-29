@@ -44,7 +44,7 @@ export function formatFecha(value) {
 export function formatFechaHora(value) {
     if (!value) return 'Nunca'
 
-    const fecha = new Date(value)
+    const fecha = parseApiUtcDate(value)
 
     return Number.isNaN(fecha.getTime())
         ? String(value)

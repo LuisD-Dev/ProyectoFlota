@@ -29,7 +29,7 @@ export const usuarioCreacionSchema = z.object({
         .string()
         .min(1, 'La contraseña es obligatoria.')
         .refine(
-            (value) => new TextEncoder().encode(value).length >= 12,
+            (value) => value.length >= 12,
             'La contraseña debe tener al menos 12 caracteres.',
         )
         .refine(
