@@ -1,4 +1,4 @@
-namespace MantenimientoFlota.Infrastructure.Interfaces;
+namespace MantenimientoFlota.Domain.Repositories;
 
 public interface IActivoImagenStorage
 {

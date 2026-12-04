@@ -11,4 +11,5 @@ public interface IOrdenMantenimientoService
 
     Task<Result<OrdenMantenimientoDto>> CreateAsync(
         CrearOrdenMantenimientoDto dto);
+    Task<Result<IReadOnlyList<OrdenMantenimientoDto>>> SearchAsync(BuscarOrdenesDto consulta);
 }

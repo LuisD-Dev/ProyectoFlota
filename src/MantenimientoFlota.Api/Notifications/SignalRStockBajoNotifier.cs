@@ -2,7 +2,7 @@ using MantenimientoFlota.Api.Hubs;
 using MantenimientoFlota.Application.Interfaces;
 using MantenimientoFlota.Domain.DTO.Repuesto;
 using MantenimientoFlota.Domain.Entities;
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 using Microsoft.AspNetCore.SignalR;
 
 namespace MantenimientoFlota.Api.Notifications;

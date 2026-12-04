@@ -25,4 +25,6 @@ public sealed class CategoriaActivoDetalleDto
 
     /// <summary>Activos asociados a la categoría.</summary>
     public IReadOnlyList<ActivoResumenDto> Activos { get; set; } = new List<ActivoResumenDto>();
+    public decimal UmbralAvisoPreventivo { get; set; }
+
 }

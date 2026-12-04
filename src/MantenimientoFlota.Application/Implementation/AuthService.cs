@@ -1,8 +1,8 @@
-﻿using MantenimientoFlota.Application.Interfaces;
+using MantenimientoFlota.Application.Interfaces;
 using MantenimientoFlota.Domain.DTO;
 using MantenimientoFlota.Domain.DTO.PatternResult;
 using MantenimientoFlota.Domain.Entities;
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 using MapsterMapper;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;

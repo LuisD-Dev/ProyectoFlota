@@ -1,7 +1,7 @@
 using System.Data;
 using MantenimientoFlota.Domain.Entities;
 using MantenimientoFlota.Infrastructure.Data;
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
 namespace MantenimientoFlota.Infrastructure.Implementation;
 
@@ -34,20 +34,30 @@ public sealed class OrdenProcesoRepository(AppDbContext context) : IOrdenProceso
         context.OrdenesMantenimiento.AnyAsync(x => x.ActivoId == activoId && x.Id != excluirId &&
             (x.EstadoActual == 4 || x.EstadoActual == 5));
     public Task<Repuesto?> GetRepuestoAsync(int id) => context.Repuestos.SingleOrDefaultAsync(x => x.Id == id);
-    public Task<decimal?> GetPrecioAsync(int repuestoId) => context.RepuestoProveedores
-        .Where(x => x.RepuestoId == repuestoId).OrderBy(x => x.PrecioOfrecido)
-        .ThenBy(x => x.TiempoEntregaDias).ThenBy(x => x.ProveedorId)
-        .Select(x => (decimal?)x.PrecioOfrecido).FirstOrDefaultAsync();
+    public async Task<decimal?> GetPrecioAsync(int repuestoId)
+    {
+        var lista = await context.RepuestoProveedores.AsNoTracking().Include(x => x.Proveedor).Where(x => x.RepuestoId == repuestoId).ToListAsync();
+        if (lista.Count == 0) return null;
+        return MantenimientoFlota.Domain.Constants.ScoringProveedores.Scoring(lista).First().Precio;
+    }
     public Task<List<RepuestoOrden>> GetRepuestosAsync(int ordenId) =>
         context.Set<RepuestoOrden>().Include(x => x.Repuesto).Where(x => x.OrdenMantenimientoId == ordenId).OrderBy(x => x.Id).ToListAsync();
     public Task<List<TecnicoOrden>> GetTecnicosAsync(int ordenId) =>
         context.Set<TecnicoOrden>().Include(x => x.Tecnico).Where(x => x.OrdenMantenimientoId == ordenId).OrderBy(x => x.TecnicoId).ToListAsync();
     public Task<List<HistorialEstado>> GetHistorialAsync(int? ordenId, int? activoId, int? usuarioSolicitanteId) =>
-        context.Set<HistorialEstado>().AsNoTracking().Where(x =>
+        context.Set<HistorialEstado>().AsNoTracking().Include(x => x.Usuario).Include(x => x.OrdenOrigen).Where(x =>
             (ordenId != null && x.OrdenMantenimientoId == ordenId) ||
-            (activoId != null && x.ActivoId == activoId && (usuarioSolicitanteId == null || x.UsuarioId == usuarioSolicitanteId)))
-            .OrderBy(x => x.FechaUtc).ThenBy(x => x.Id).ToListAsync();
+            (activoId != null && x.ActivoId == activoId && (usuarioSolicitanteId == null || x.OrdenOrigen != null && x.OrdenOrigen.UsuarioSolicitanteId == usuarioSolicitanteId)))
+            .OrderByDescending(x => x.FechaUtc).ThenByDescending(x => x.Id).ToListAsync();
     public void Agregar(HistorialEstado historial) => context.Add(historial);
     public void Agregar(RepuestoOrden repuesto) => context.Add(repuesto);
     public void Agregar(TecnicoOrden tecnico) => context.Add(tecnico);
+    public async Task<(List<HistorialEstado> Items, int Total)> HistorialPaginadoAsync(int? ordenId, int? activoId, int? solicitanteId, int page, int size)
+    {
+        var q = context.Set<HistorialEstado>().AsNoTracking().Where(x => (ordenId != null && x.OrdenMantenimientoId == ordenId) || (activoId != null && x.ActivoId == activoId && (solicitanteId == null || x.OrdenOrigen != null && x.OrdenOrigen.UsuarioSolicitanteId == solicitanteId)));
+        var total = await q.CountAsync();
+        var items = await q.Include(x => x.Usuario).Include(x => x.OrdenOrigen).OrderByDescending(x => x.FechaUtc).ThenByDescending(x => x.Id).Skip((page - 1) * size).Take(size).ToListAsync();
+        return (items, total);
+    }
+
 }

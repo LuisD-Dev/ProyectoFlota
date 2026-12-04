@@ -52,4 +52,5 @@ public sealed class ActivoDto
 
     /// <summary>Nombre de la categoría asociada.</summary>
     public string CategoriaActivoNombre { get; set; } = string.Empty;
+    public string EstadoPreventivo { get; set; } = "Sin lecturas";
 }

@@ -27,8 +27,7 @@ public sealed class CrearOrdenMantenimientoDto
     [MaxLength(
         100,
         ErrorMessage = "El tipo de mantenimiento no puede exceder los 100 caracteres.")]
-    [RegularExpression(@"^[^<>]*$",
-    ErrorMessage = "El tipo de mantenimiento no puede contener los caracteres < ni >.")]
+    [RegularExpression("^(Preventivo|Correctivo|Emergencia)$", ErrorMessage = "Seleccione un tipo de mantenimiento válido.")]
     public string TipoMantenimiento { get; set; } = string.Empty;
 
     /// <summary>Prioridad.</summary>
@@ -37,7 +36,6 @@ public sealed class CrearOrdenMantenimientoDto
     [MaxLength(
         50,
         ErrorMessage = "La prioridad no puede exceder los 50 caracteres.")]
-    [RegularExpression(@"^[^<>]*$",
-    ErrorMessage = "La prioridad no puede contener los caracteres < ni >.")]
+    [RegularExpression("^(Baja|Media|Alta|Crítica)$", ErrorMessage = "Seleccione una prioridad válida.")]
     public string Prioridad { get; set; } = string.Empty;
 }

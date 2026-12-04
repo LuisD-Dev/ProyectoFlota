@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<IUsuarioService, UsuarioService>();
         services.AddScoped<IOrdenProcesoService, OrdenProcesoService>();
 
+        services.AddScoped<IAvanceService, AvanceService>();
         return services;
     }
 }

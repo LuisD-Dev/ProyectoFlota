@@ -1,4 +1,4 @@
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 using MantenimientoFlota.Domain.Entities;
 using MantenimientoFlota.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;

@@ -170,7 +170,7 @@ export default function RepuestosPage() {
                                         <TableHead>Unidad</TableHead>
                                         <TableHead className="text-right">Stock actual</TableHead>
                                         <TableHead className="text-right">Stock mínimo</TableHead>
-                                        <TableHead>Estado</TableHead>
+                                        <TableHead>Faltante</TableHead><TableHead>Estado</TableHead>
                                         <TableHead>Acciones</TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -182,7 +182,7 @@ export default function RepuestosPage() {
                                             <TableCell>{item.unidadMedida}</TableCell>
                                             <TableCell className="text-right">{formatEntero(item.stockActual)}</TableCell>
                                             <TableCell className="text-right">{formatEntero(item.stockMinimo)}</TableCell>
-                                            <TableCell><StockBadge repuesto={item} /></TableCell>
+                                            <TableCell>{formatEntero(item.faltanteStockMinimo)}</TableCell><TableCell><StockBadge repuesto={item} /></TableCell>
                                             <TableCell>
                                                 <div className="flex flex-wrap gap-2">
                                                     <Button asChild variant="outline" size="sm">

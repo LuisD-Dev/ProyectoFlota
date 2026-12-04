@@ -1,7 +1,7 @@
 using MantenimientoFlota.Domain.DTO.Repuesto;
 using MantenimientoFlota.Domain.Entities;
 
-namespace MantenimientoFlota.Infrastructure.Interfaces;
+namespace MantenimientoFlota.Domain.Repositories;
 
 public interface IRepuestoRepository
 {

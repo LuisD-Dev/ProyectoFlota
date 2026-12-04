@@ -1,117 +1,158 @@
-# Mantenimiento de Flota Vehicular
+# Mantenimiento de Flota Vehicular — Avance 2
 
-API REST del Avance 1 de ISW-621, desarrollada por el **Equipo 7**: Luis Diego Campos Murillo y Oscar Rojas Garcia. Gestiona activos, categorías, técnicos, especialidades, repuestos, proveedores y solicitudes de mantenimiento.
+**Equipo 7:** Luis Diego Campos Murillo y Maria Belen Zuñiga Alvarado.
+
+Sistema de mantenimiento de vehículos y equipos: activos, catálogos, usuarios por rol, solicitudes, diagnóstico, ejecución, técnicos, consumo de repuestos, costos e historial. El mantenimiento preventivo se basa en **kilómetros acumulados**, no en días.
+
+## Arquitectura
+
+- `src/MantenimientoFlota.Domain`: entidades, DTO, validaciones, contratos de repositorios, estados y reglas compartidas de transición/scoring.
+- `src/MantenimientoFlota.Application`: casos de uso, permisos de negocio, evaluación preventiva y reportes.
+- `src/MantenimientoFlota.Infrastructure`: EF Core, SQL Server, repositorios, migraciones, seeding y almacenamiento de imágenes.
+- `src/MantenimientoFlota.Api`: HTTP, JWT, autorización, errores uniformes, registros y Scalar. SignalR es un módulo opcional de la investigación.
+- `frontend/src`: páginas por funcionalidad, componentes reutilizables, hooks, esquemas Zod, servicios y cliente HTTP común.
+
+Application depende solo de Domain y de sus bibliotecas de soporte; Infrastructure implementa los contratos definidos en Domain. La API compone ambas capas mediante inyección de dependencias.
+
+El frontend consulta datos y acciones disponibles de la API; las reglas de transición, costos, preventivo y scoring se validan en el backend. Las agregaciones de reportes se ejecutan con LINQ traducido a SQL.
 
 ## Requisitos
 
-- SDK de .NET 10.
-- SQL Server y credenciales con permisos para crear y migrar la base de desarrollo.
-- Visual Studio o una terminal situada en la carpeta que contiene `MantenimientoFlota.sln`.
+.NET SDK 10, SQL Server accesible, Node.js vigente compatible con Vite y npm. Restaurar herramientas con `dotnet tool restore`. No se usa Create React App. Los archivos de configuración de ejemplo no contienen credenciales reales.
 
-## Configuración y ejecución
+## Preparación desde una base vacía
 
-1. Revisar `ConnectionStrings:DefaultConnection` en `src/MantenimientoFlota.Api/appsettings.Development.json`. La configuración de desarrollo utiliza SQL Server con autenticación SQL; ajustar servidor, base y credenciales al entorno local. Para otros ambientes, proporcionar la conexión mediante configuración externa.
-2. Configurar la contraseña inicial del administrador con **al menos 12 caracteres**. En Visual Studio: clic derecho en el proyecto API → **Administrar secretos de usuario**. Agregar esta estructura y sustituir el valor de ejemplo:
+Ejecutar desde la raíz del repositorio. Para la grabación usar **otra base**; conservar la base habitual. El ejemplo usa autenticación integrada de Windows y una instancia local; adaptar servidor/autenticación si es necesario.
 
-   ```json
-   {
-     "Seed": {
-       "Admin": {
-         "Password": "SUSTITUIR_POR_UNA_CLAVE_LOCAL"
-       }
-     }
-   }
-   ```
+```powershell
+dotnet restore MantenimientoFlota.sln
+dotnet tool restore
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.;Database=MantenimientoFlotaDb_Avance2_Demo;Integrated Security=True;Encrypt=True;TrustServerCertificate=True" --project src/MantenimientoFlota.Api
+dotnet user-secrets set "Seed:Admin:Password" "DemoFlota.2026!" --project src/MantenimientoFlota.Api
+dotnet user-secrets set "Seed:Demo:Password" "DemoFlota.2026!" --project src/MantenimientoFlota.Api
+dotnet user-secrets set "Jwt:Issuer" "MantenimientoFlota" --project src/MantenimientoFlota.Api
+dotnet user-secrets set "Jwt:Audience" "MantenimientoFlota.Frontend" --project src/MantenimientoFlota.Api
+dotnet user-secrets set "Jwt:ExpirationMinutes" "60" --project src/MantenimientoFlota.Api
+dotnet user-secrets set "Cors:AllowedOrigins:0" "http://localhost:5173" --project src/MantenimientoFlota.Api
 
-   La contraseña se almacena como hash. Cambiar este secreto después de crear el administrador no actualiza su contraseña existente. El usuario inicial sirve como dato maestro; esta versión no expone un inicio de sesión.
+$claveBytes = New-Object byte[] 32
+$generador = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try {
+    $generador.GetBytes($claveBytes)
+    dotnet user-secrets set "Jwt:Key" ([Convert]::ToBase64String($claveBytes)) --project src/MantenimientoFlota.Api
+} finally { $generador.Dispose(); Remove-Variable claveBytes, generador }
 
-3. Restaurar, compilar e iniciar:
-
-   ```powershell
-   dotnet restore MantenimientoFlota.sln
-   dotnet build MantenimientoFlota.sln --no-restore
-   dotnet run --project src/MantenimientoFlota.Api --launch-profile http --no-build --no-restore
-   ```
-
-4. Abrir **http://localhost:5295/scalar**. El documento OpenAPI está disponible en **http://localhost:5295/openapi/v1.json**. Mantener la terminal abierta; `Ctrl+C` detiene la API.
-
-El perfil `http` establece `Development`. Si se configuraron variables de entorno previamente, comprobar que no estén sustituyendo la conexión o el ambiente esperado.
-
-### Inicialización de datos
-
-En Development, el arranque aplica las migraciones pendientes y ejecuta los callbacks de inicialización. Incluye catálogos, el administrador inicial y datos de demostración: diez registros por recurso principal y relaciones con atributos. `REP-001` tiene stock 5 y mínimo 10 para demostrar stock bajo.
-
-El seeder de demostración usa una transacción y el marcador `OM-DEMO-001`: los arranques posteriores omiten la carga si el marcador existe. No reconcilia cambios ni repara datos eliminados individualmente. Para una demostración desde cero, utilizar una base nueva y separada de la base habitual. Production no ejecuta la migración automática de arranque ni la carga de demostración.
-
-## API y contratos
-
-Scalar documenta **47 operaciones** en siete grupos. Permite consultar esquemas, ejemplos, parámetros y respuestas, y ejecutar solicitudes.
-
-| Recurso | Ruta base | Operaciones |
-| --- | --- | --- |
-| Activos | `/api/Activo` | Listar, buscar, consultar, crear, actualizar, dar de baja, cambiar estado y cargar imagen |
-| Categorías | `/api/CategoriaActivo` | Listar, consultar, crear, actualizar y eliminar |
-| Técnicos | `/api/Tecnico` | CRUD y administración de especialidades |
-| Especialidades | `/api/Especialidad` | CRUD |
-| Repuestos | `/api/Repuesto` | CRUD, búsqueda y administración de proveedores |
-| Proveedores | `/api/Proveedor` | CRUD |
-| Órdenes | `/api/OrdenMantenimiento` | Listar, consultar y crear |
-
-Las asociaciones conservan sus atributos y se administran desde el recurso principal:
-
-- `/api/Tecnico/{tecnicoId}/especialidades` y `/{especialidadId}`: nivel de certificación y fecha de obtención.
-- `/api/Repuesto/{repuestoId}/proveedores` y `/{proveedorId}`: precio ofrecido y plazo de entrega.
-
-Las rutas de colección admiten GET/POST; las de una asociación admiten GET/PUT/DELETE. El identificador del propietario se toma de la ruta. Seleccionar IDs reales desde los listados antes de enviar solicitudes.
-
-### Búsquedas paginadas
-
-Los listados originales conservan sus filtros. Las nuevas búsquedas están en:
-
-```text
-GET /api/Activo/buscar?texto=VEH&pageNumber=1&pageSize=10&sortBy=nombre&sortDirection=asc
-GET /api/Repuesto/buscar?stockBajo=true&pageNumber=1&pageSize=10&sortBy=stock&sortDirection=asc
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet tool run dotnet-ef database update --project src/MantenimientoFlota.Infrastructure --startup-project src/MantenimientoFlota.Api
+dotnet run --project src/MantenimientoFlota.Api --launch-profile https
 ```
 
-`pageNumber` comienza en 1 y `pageSize` admite 1–50 (predeterminado: 10). `sortDirection` admite `asc` o `desc`. Activos permite ordenar por `nombre`, `codigo`, `fecha` o `kilometraje`; Repuestos por `nombre`, `codigo`, `stock` o `minimo`. Los filtros adicionales aparecen en Scalar. La respuesta incluye metadatos de paginación; una búsqueda sin coincidencias devuelve 200 y una lista vacía.
+API: `https://localhost:7090`. Scalar: `https://localhost:7090/scalar`. Al iniciar en Development se aplican las migraciones pendientes y los seeders idempotentes. Si el navegador pide confiar en el certificado local, configurar el certificado de desarrollo de .NET en el equipo; no desactivar la validación de TLS en código.
 
-### Respuestas y validación
+En otra terminal:
 
-Las respuestas JSON utilizan `Result`: `isSuccess`, `status`, `title`, `detail` y `data`, además de metadatos cuando corresponda.
+```powershell
+cd frontend
+npm ci
+Copy-Item .env.example .env
+npm run dev
+```
 
-| Código | Significado |
-| --- | --- |
-| 200 | Consulta o modificación completada; incluye Result |
-| 201 | Creación completada; incluye Result y cabecera Location |
-| 400 | Validación de entrada o solicitud no válida |
-| 404 | Recurso inexistente |
-| 409 | Duplicado o conflicto con una regla de negocio |
-| 413 / 415 | Tamaño o tipo de contenido no admitido |
-| 500 | Error inesperado, con mensaje genérico |
+Frontend: `http://localhost:5173`. Reiniciar Vite después de modificar `.env`. No incluir claves JWT ni contraseñas en variables `VITE_`: se publican al navegador.
 
-Los errores incluyen `traceId`, `errorCode`, `timestampUtc` y `errors`. Las excepciones propias de negocio se conservan para cumplir A5 y se traducen de forma centralizada. Los IDs deben ser positivos; cero es válido cuando representa un estado, stock o intervalo permitido por el contrato.
+## Usuarios de demostración
 
-Estados de Activo: **0 Operativo**, **1 EnMantenimiento**, **2 FueraDeServicio**, **3 DadoDeBaja**. El DELETE de Activo realiza una baja lógica. Las órdenes se crean en **Solicitada (0)**; el flujo posterior queda fuera de este avance.
+En una base nueva, los ejemplos anteriores crean:
 
-### Imágenes
+| Login | Rol | Contraseña del ejemplo |
+|---|---|---|
+| admin | Administrador | DemoFlota.2026! |
+| coordinador | Coordinador/Técnico | DemoFlota.2026! |
+| solicitante | Solicitante/Consulta | DemoFlota.2026! |
 
-La carga de Activo utiliza `multipart/form-data`, campo **Archivo**, con JPEG o PNG de hasta **2 MiB**. Se valida la firma del archivo. Las imágenes se almacenan en `App_Data/imagenes-activos`, configurable mediante `ActivoImagenes:Directorio`, y se consultan mediante la URL devuelta por la API.
+Son credenciales públicas de **demostración local**, no para producción. El seeder nunca reinicia contraseñas ni reactiva cuentas existentes. En una base anterior se conserva su contraseña original; cambiar el secreto no cambia el hash ya guardado.
 
-## Organización del código
+Administrador mantiene catálogos y usuarios, aprueba/rechaza y gestiona el proceso. Coordinador consulta catálogos, diagnostica, ejecuta, registra trabajo/consumos y cierra. Solicitante consulta activos, crea solicitudes y solo ve sus propias órdenes e historiales relacionados. La API comprueba permisos aunque se escriba una URL manualmente. Token ausente/inválido: 401; rol o propietario no permitido: 403. El actor se obtiene del JWT, nunca del cuerpo HTTP.
 
-| Proyecto | Responsabilidad |
-| --- | --- |
-| Domain | Entidades, DTO, constantes, validaciones y excepciones de negocio |
-| Infrastructure | AppDbContext, configuración de relaciones, migraciones, seeders, almacenamiento físico de imágenes e interfaces e implementaciones de repositorios |
-| Application | Interfaces e implementaciones de servicios, reglas de negocio, cálculos compartidos y Mapster |
-| Api | Controladores, HTTP, OpenAPI/Scalar, validación y manejo global de errores y logs |
+## Datos para la defensa
 
-Los repositorios consultan y persisten entidades; Application realiza el mapeo y los cálculos de presentación. Los conteos de los detalles y las búsquedas se resuelven en la consulta de base de datos. Las operaciones de EF Core utilizan métodos asíncronos.
+Además de los datos base, `Avance2Seeder` crea `OM-AVANCE-ESTADO-0` a `OM-AVANCE-ESTADO-7`, una orden en cada estado. La orden de estado 5 tiene una línea pendiente para demostrar reposición y reanudación. `VEH-AVANCE-201` tiene preventivo Próximo (84%); `VEH-AVANCE-202` Vencido (106%). Otros activos no tienen lecturas y muestran Sin lecturas. Hay técnicos con distintas especialidades y repuestos con múltiples ofertas. Todos los cambios de las pruebas automáticas se realizan en bases QA nuevas; no se borran bases automáticamente.
 
-## Logs y comprobación
+## Matriz de transiciones
 
-Serilog escribe en consola y en `src/MantenimientoFlota.Api/logs` al ejecutar con el perfil indicado. La ubicación puede cambiarse mediante `ApiLogs:Directorio`. Los archivos rotan diariamente o al alcanzar 10 MiB; se conservan hasta 14 archivos.
+| Desde | Destinos | Permiso |
+|---|---|---|
+| Solicitada (0) | Diagnosticada (1), Cancelada (7) | Administrador / Coordinador |
+| Diagnosticada (1) | Aprobada (2), Rechazada (3) | Solo Administrador |
+| Diagnosticada (1) | Cancelada (7) | Administrador / Coordinador |
+| Aprobada (2) | En ejecución (4), Cancelada (7) | Administrador / Coordinador |
+| En ejecución (4) | Completada (6), Cancelada (7) | Administrador / Coordinador |
+| En espera de repuesto (5) | En ejecución (4), Cancelada (7) | Administrador / Coordinador |
+| Rechazada / Completada / Cancelada | Ninguno | Estados finales |
 
-El cierre de cada solicitud registra método, ruta, estado, duración y `traceId`: Information para éxitos, Warning para rechazos y Error para fallos inesperados. Development también muestra los comandos SQL. Para comprobar la correlación, copiar el `traceId` de una respuesta de error y localizar el cierre con ese valor en la terminal o el archivo de log.
+Diagnosticar requiere texto, especialidad y prioridad. Aprobar exige programación UTC que no sea anterior a la solicitud ni al día actual de Costa Rica. Crear una orden normal para un activo En mantenimiento responde 409; se admite Emergencia. Fuera de servicio y Dado de baja no admiten nuevas solicitudes. Solo Emergencia puede ejecutarse junto a otra orden activa del mismo activo.
 
-Antes de preparar la entrega, compilar, comprobar un arranque y reinicio con una base SQL Server de prueba, y verificar en Scalar consultas, escrituras, validación, conflictos, imágenes y logs. La tabla, el ZIP y el video deben corresponder a la misma versión del repositorio.
+Al ejecutar el activo pasa a En mantenimiento. Al completar/cancelar vuelve a Operativo solo si estaba En mantenimiento y no queda otra orden ejecutándose o esperando; un estado administrativo no se sobrescribe. Se conservan autor, fecha y observación; los cambios automáticos del activo identifican la orden origen.
+
+## Transacciones y costos
+
+Cambios de estado, historial, estado del activo, consumos y stock se guardan en transacciones serializables. Los bloqueos mutuos admiten hasta tres reintentos; cada intento empieza con datos y alertas nuevos. Si falla SQL se revierte la operación completa.
+
+Un técnico debe estar disponible, poseer la especialidad y no estar duplicado. Horas positivas, hasta 400, con dos decimales. La tarifa se fija al asignarlo; el costo unitario se fija con el proveedor recomendado al registrar la línea. Cambios posteriores de tarifas/ofertas no alteran estos valores históricos. Importes en colones (CRC), cantidades y horas con dos decimales; subtotales redondeados a dos decimales alejándose del cero en los empates.
+
+Si el stock no alcanza para todas las líneas de una solicitud, no se descuenta ninguna: quedan pendientes y la orden pasa a espera. La entrada de stock requiere Administrador y observación. Reanudar exige disponibilidad para todos los pendientes y los consume exactamente una vez. Cerrar exige técnicos/horas y ningún pendiente. Los pendientes se excluyen de subtotales y totales. El costo parcial se calcula al consultar; solo el total definitivo de Completada queda fijado al cierre.
+
+**Cancelar durante ejecución o espera:** los consumos aplicados se conservan y no se reintegran; las líneas pendientes quedan como no consumidas. La cancelación requiere confirmación y no reabre la orden. Esta decisión conserva la trazabilidad de material realmente utilizado.
+
+## Regla preventiva
+
+Cada categoría tiene intervalo de mantenimiento en km y porcentaje de aviso (predeterminado 80%). El activo puede heredar ambos o definir excepciones. Uso = `max(0, kilometraje actual − base del último preventivo completado)`. Porcentaje = `uso / intervalo × 100`. Sin lecturas → Sin lecturas; sin intervalo positivo → Sin regla; desde el umbral hasta menos de 100% → Próximo; desde 100% → Vencido; antes → Al día.
+
+Las lecturas son no decrecientes, con fecha UTC y autor del token. Evaluar es una consulta, no genera órdenes automáticamente. Solo Administrador genera desde Próximo/Vencido, únicamente para activos Operativos y sin otro preventivo abierto. Coordinador tiene consulta. Completar un preventivo actualiza la base al kilometraje actual dentro de la transacción. El paso del tiempo por sí solo no vence el preventivo: la variable elegida es **uso en kilómetros**.
+
+## Scoring de proveedores
+
+Se comparan precio y días de entrega de las ofertas del mismo repuesto. En ambos criterios menor es mejor. Normalización: `(máximo − valor) / (máximo − mínimo) × 100`. Si todos los valores del criterio son iguales, todos reciben 100 en ese criterio. Puntaje total = `70% precio + 30% plazo`; se muestra con dos decimales. Mayor puntaje gana. Desempates: menor precio, menor plazo y menor identificador. Sin ofertas no hay recomendado; con una oferta se recomienda esa oferta. Las consultas recalculan el resultado después de editar condiciones.
+
+## Reportes escogidos
+
+**Familia A: Dashboard general.** Inicio del Administrador y `/reportes/dashboard`: ocho estados, enlaces al listado filtrado, hasta diez alertas preventivas y repuestos bajo mínimo con faltante/proveedor recomendado. El filtro opcional de fechas afecta órdenes por fecha de solicitud; preventivos e inventario reflejan el momento actual. Las cuentas se agrupan en SQL, no en React. Intervalo sin resultados conserva las ocho tarjetas en cero y los mensajes vacíos.
+
+**Familia B: Costos de la orden.** Acceso desde el detalle y `/ordenes/:id/costos`, para Administrador/Coordinador. Incluye cabecera, materiales, horas, tarifas/precios fijados, subtotales, porcentajes y total parcial/definitivo. Los pendientes no suman. Compara con otras órdenes Completadas del mismo tipo/prioridad, excluye la propia y obtiene cantidad/promedio con SQL. Diferencia = total actual − promedio. Banda esperada = promedio ±20%. Sin comparables se indica explícitamente; no se inventa promedio. Son criterios explicativos, no una predicción de costos.
+
+Los reportes no escogidos son Carga técnica e Historial del activo como reporte analítico. Sí se conservan los historiales operativos del activo y de la orden.
+
+## Diseño y accesibilidad
+
+Paleta: azul petróleo para navegación/acción principal, fondo gris azulado claro, verde para éxito/operativo, ámbar para espera/próximo, rojo para bloqueo/vencido y gris para finales inactivos. Los estados combinan texto e icono. Misma tipografía Geist, texto auxiliar mínimo de 14 px, fechas `es-CR`, importes CRC. Menú agrupado y colapsable en tablet, tablas con desplazamiento horizontal. No hay una aplicación móvil ni modo oscuro separado. Formularios con etiquetas, validaciones y envío bloqueado; confirmaciones en acciones definitivas; errores de red con reintento y errores de negocio sin stack trace en pantalla.
+
+## Investigación SignalR (opcional y separada del alcance del avance)
+
+La tabla H18 del proyecto excluye notificaciones en tiempo real. Por eso `Research:SignalR:Enabled` es `false` por defecto: no se publica el Hub ni se muestra el acceso de alertas. La investigación conserva su demo integrada y se habilita **solo para esa demostración**, antes de iniciar la API:
+
+```powershell
+$env:Research__SignalR__Enabled = 'true'
+dotnet run --project src/MantenimientoFlota.Api --launch-profile https
+```
+
+Para volver al perfil del proyecto, detener la API, quitar la variable y reiniciar:
+
+```powershell
+Remove-Item Env:Research__SignalR__Enabled -ErrorAction SilentlyContinue
+```
+
+Al habilitarse: `/hubs/stock` requiere JWT de Administrador/Coordinador; `SuscribirseStock` vuelve a comprobar la cuenta y registra la conexión en un grupo. Solo se publica al cruzar de stock normal a bajo mínimo y **después del commit**. El fallo de entrega no revierte el consumo confirmado. El cliente elimina eventos duplicados y conserva hasta veinte avisos de esa sesión. Al reconectar se suscribe y consulta inventario. No es una cola persistente: un desconectado recupera el estado actual, no los avisos perdidos. La conexión vive únicamente mientras está abierta la pantalla de alertas.
+
+## Verificaciones y entrega
+
+```powershell
+dotnet build MantenimientoFlota.sln -c Release
+cd frontend
+npm run build
+npm run lint
+npm audit
+```
+
+Pruebas automatizadas: `tests/verificar_bloques_belen.py` (backend, permisos, atomicidad y concurrencia), `tests/verificar_signalr.py` (investigación, conexiones reales), y la prueba de cierre indicada en `docs/Cierre_Avance2.md`. Los scripts usan bases nuevas `MantenimientoFlotaDb_QA_Belen_*`; nunca ejecutar pruebas de escritura contra la base habitual. Compilar también `tests/SqlQa/SqlQa.csproj` en Release antes de correrlas. Python 3 y Node deben estar disponibles.
+
+**Entrega:** Luis Diego prepara video, enlace GitLab y ZIP limpio; Maria Belen completa el Excel de verificación y sus evidencias. El tag `avance-2` debe apuntar al mismo commit del ZIP y del video. Excluir `bin`, `obj`, `node_modules`, `dist`, `.env`, secretos, logs y bases QA. Conservar `.env.example`, `package-lock.json` y todas las migraciones. No colocar contraseñas reales ni tokens en el video o en capturas. El tag se crea únicamente tras terminar las verificaciones del cierre.

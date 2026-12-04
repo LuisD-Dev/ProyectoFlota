@@ -1,4 +1,4 @@
-namespace MantenimientoFlota.Infrastructure.Exceptions;
+namespace MantenimientoFlota.Domain.Exceptions;
 
 // El repositorio solo utiliza esta excepción cuando SQL ha rechazado la escritura.
 public sealed class ImagenUpdateRejectedException(Exception innerException)

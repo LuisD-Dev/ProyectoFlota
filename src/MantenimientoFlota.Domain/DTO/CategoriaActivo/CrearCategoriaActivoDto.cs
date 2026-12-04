@@ -24,4 +24,7 @@ public sealed class CrearCategoriaActivoDto
     /// <example>5000</example>
     [Range(0, int.MaxValue, ErrorMessage = "El intervalo de mantenimiento debe ser mayor o igual que cero.")]
     public int IntervaloMantenimientoKm { get; set; }
+    /// <summary>Porcentaje de uso del intervalo que activa el aviso Próximo (1 a 99).</summary>
+    [Range(typeof(decimal), "1", "99", ParseLimitsInInvariantCulture = true)]
+    public decimal UmbralAvisoPreventivo { get; set; } = 80m;
 }

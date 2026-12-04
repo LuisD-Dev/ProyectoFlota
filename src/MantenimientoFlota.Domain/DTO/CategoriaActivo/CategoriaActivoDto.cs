@@ -18,4 +18,6 @@ public sealed class CategoriaActivoDto
     /// <summary>Intervalo de mantenimiento de la categoría, expresado en kilómetros.</summary>
     /// <example>5000</example>
     public int IntervaloMantenimientoKm { get; set; }
+    public decimal UmbralAvisoPreventivo { get; set; }
+    public int CantidadActivos { get; set; }
 }

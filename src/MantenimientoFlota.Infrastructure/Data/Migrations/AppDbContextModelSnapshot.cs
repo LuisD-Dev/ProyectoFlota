@@ -54,7 +54,13 @@ namespace MantenimientoFlota.Infrastructure.Data.Migrations
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");
 
+                    b.Property<int?>("IntervaloPreventivoKm")
+                        .HasColumnType("int");
+
                     b.Property<int>("KilometrajeActual")
+                        .HasColumnType("int");
+
+                    b.Property<int>("KilometrajeBasePreventivo")
                         .HasColumnType("int");
 
                     b.Property<string>("Nombre")
@@ -66,6 +72,10 @@ namespace MantenimientoFlota.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal?>("UmbralAvisoPreventivo")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<decimal>("ValorReferencia")
                         .HasPrecision(18, 2)
@@ -104,6 +114,12 @@ namespace MantenimientoFlota.Infrastructure.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<decimal>("UmbralAvisoPreventivo")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)")
+                        .HasDefaultValue(80m);
+
                     b.HasKey("Id");
 
                     b.HasIndex("Nombre")
@@ -112,6 +128,44 @@ namespace MantenimientoFlota.Infrastructure.Data.Migrations
                     b.ToTable("CategoriasActivo", null, t =>
                         {
                             t.HasCheckConstraint("CK_CategoriasActivo_IntervaloMantenimientoKm_NoNegativo", "[IntervaloMantenimientoKm] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("MantenimientoFlota.Domain.Entities.EntradaStock", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Cantidad")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("FechaUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Observacion")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("RepuestoId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RepuestoId");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("EntradasStock", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Entradas_Cantidad", "[Cantidad] > 0");
                         });
                 });
 
@@ -286,6 +340,9 @@ namespace MantenimientoFlota.Infrastructure.Data.Migrations
                     b.Property<int?>("OrdenMantenimientoId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("OrdenOrigenId")
+                        .HasColumnType("int");
+
                     b.Property<int>("UsuarioId")
                         .HasColumnType("int");
 
@@ -295,11 +352,45 @@ namespace MantenimientoFlota.Infrastructure.Data.Migrations
 
                     b.HasIndex("OrdenMantenimientoId");
 
+                    b.HasIndex("OrdenOrigenId");
+
                     b.HasIndex("UsuarioId");
 
                     b.ToTable("HistorialEstados", null, t =>
                         {
                             t.HasCheckConstraint("CK_HistorialEstados_Recurso", "([OrdenMantenimientoId] IS NOT NULL AND [ActivoId] IS NULL) OR ([OrdenMantenimientoId] IS NULL AND [ActivoId] IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("MantenimientoFlota.Domain.Entities.LecturaActivo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ActivoId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FechaUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Kilometraje")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActivoId");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("LecturasActivo", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Lecturas_Km", "[Kilometraje] >= 0");
                         });
                 });
 
@@ -322,6 +413,10 @@ namespace MantenimientoFlota.Infrastructure.Data.Migrations
                     b.Property<decimal>("CostoTotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Diagnostico")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<int?>("EspecialidadRequeridaId")
                         .HasColumnType("int");
@@ -721,6 +816,25 @@ namespace MantenimientoFlota.Infrastructure.Data.Migrations
                     b.Navigation("CategoriaActivo");
                 });
 
+            modelBuilder.Entity("MantenimientoFlota.Domain.Entities.EntradaStock", b =>
+                {
+                    b.HasOne("MantenimientoFlota.Domain.Entities.Repuesto", "Repuesto")
+                        .WithMany()
+                        .HasForeignKey("RepuestoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MantenimientoFlota.Domain.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Repuesto");
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("MantenimientoFlota.Domain.Entities.HistorialEstado", b =>
                 {
                     b.HasOne("MantenimientoFlota.Domain.Entities.Activo", "Activo")
@@ -733,6 +847,11 @@ namespace MantenimientoFlota.Infrastructure.Data.Migrations
                         .HasForeignKey("OrdenMantenimientoId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MantenimientoFlota.Domain.Entities.OrdenMantenimiento", "OrdenOrigen")
+                        .WithMany()
+                        .HasForeignKey("OrdenOrigenId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("MantenimientoFlota.Domain.Entities.Usuario", "Usuario")
                         .WithMany()
                         .HasForeignKey("UsuarioId")
@@ -742,6 +861,27 @@ namespace MantenimientoFlota.Infrastructure.Data.Migrations
                     b.Navigation("Activo");
 
                     b.Navigation("OrdenMantenimiento");
+
+                    b.Navigation("OrdenOrigen");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("MantenimientoFlota.Domain.Entities.LecturaActivo", b =>
+                {
+                    b.HasOne("MantenimientoFlota.Domain.Entities.Activo", "Activo")
+                        .WithMany()
+                        .HasForeignKey("ActivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MantenimientoFlota.Domain.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Activo");
 
                     b.Navigation("Usuario");
                 });

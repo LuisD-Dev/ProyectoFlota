@@ -26,4 +26,6 @@ public sealed class RepuestoDto
     /// <summary>Cantidad mínima requerida del repuesto.</summary>
     /// <example>10</example>
     public decimal StockMinimo { get; set; }
+    public bool StockBajo { get; set; }
+    public decimal FaltanteStockMinimo { get; set; }
 }

@@ -1,6 +1,6 @@
 using MantenimientoFlota.Domain.Entities;
 
-namespace MantenimientoFlota.Infrastructure.Interfaces;
+namespace MantenimientoFlota.Domain.Repositories;
 
 public interface IOrdenMantenimientoRepository
 {
@@ -15,4 +15,8 @@ public interface IOrdenMantenimientoRepository
         OrdenMantenimiento ordenMantenimiento);
 
     Task<bool> ActivoExistsAsync(int activoId);
+    Task<Activo?> GetActivoAsync(int id);
+    Task<(IReadOnlyList<OrdenMantenimiento> Items, int Total)> SearchAsync(MantenimientoFlota.Domain.DTO.OrdenMantenimiento.BuscarOrdenesDto consulta, int? solicitanteId);
+    Task<DateTime?> UltimoCambioAsync(int id);
+
 }

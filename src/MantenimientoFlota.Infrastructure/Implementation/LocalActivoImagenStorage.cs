@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 using Microsoft.Extensions.Logging;
 
 namespace MantenimientoFlota.Infrastructure.Implementation;

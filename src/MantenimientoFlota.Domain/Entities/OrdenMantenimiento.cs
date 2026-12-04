@@ -38,4 +38,5 @@ public class OrdenMantenimiento
     public int? UsuarioSolicitanteId { get; set; }
 
     public Usuario? UsuarioSolicitante { get; set; }
+    public string? Diagnostico { get; set; }
 }

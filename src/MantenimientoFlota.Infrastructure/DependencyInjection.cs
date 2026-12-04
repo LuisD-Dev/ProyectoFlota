@@ -1,4 +1,4 @@
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 using MantenimientoFlota.Infrastructure.Implementation;
 using MantenimientoFlota.Infrastructure.Data;
 using MantenimientoFlota.Infrastructure.Data.Seed;
@@ -28,13 +28,21 @@ public static class DependencyInjection
             {
                 var db = (AppDbContext)context;
                 MasterSeeder.Seed(db, configuration["Seed:Admin:Password"]);
-                if (enableDevelopmentSeeding) DevelopmentSeeder.Seed(db);
+                if (enableDevelopmentSeeding)
+                {
+                    DevelopmentSeeder.Seed(db);
+                    Avance2Seeder.Seed(db, configuration["Seed:Demo:Password"] ?? configuration["Seed:Admin:Password"]);
+                }
             });
             options.UseAsyncSeeding(async (context, _, cancellationToken) =>
             {
                 var db = (AppDbContext)context;
                 await MasterSeeder.SeedAsync(db, configuration["Seed:Admin:Password"], cancellationToken);
-                if (enableDevelopmentSeeding) await DevelopmentSeeder.SeedAsync(db, cancellationToken);
+                if (enableDevelopmentSeeding)
+                {
+                    await DevelopmentSeeder.SeedAsync(db, cancellationToken);
+                    await Avance2Seeder.SeedAsync(db, configuration["Seed:Demo:Password"] ?? configuration["Seed:Admin:Password"], cancellationToken);
+                }
             });
         });
 
@@ -56,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<IUsuarioRepository, UsuarioRepository>();
         services.AddScoped<IOrdenProcesoRepository, OrdenProcesoRepository>();
 
+        services.AddScoped<IAvanceRepository, AvanceRepository>();
         return services;
     }
 }

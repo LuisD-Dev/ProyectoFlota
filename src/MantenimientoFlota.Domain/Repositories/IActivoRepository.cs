@@ -2,7 +2,7 @@ using MantenimientoFlota.Domain.DTO.Activo;
 using MantenimientoFlota.Domain.Entities;
 using MantenimientoFlota.Domain.Constants;
 
-namespace MantenimientoFlota.Infrastructure.Interfaces;
+namespace MantenimientoFlota.Domain.Repositories;
 
 public interface IActivoRepository
 {
@@ -22,7 +22,7 @@ public interface IActivoRepository
 
     Task UpdateAsync(Activo activo, int? usuarioId = null);
 
-    Task UpdateEstadoAsync(Activo activo, int? usuarioId = null);
+    Task UpdateEstadoAsync(Activo activo, int? usuarioId = null, string? observacion = null);
 
     Task ActualizarImagenUrlAsync(int id, string imagenUrl, CancellationToken cancellationToken);
 

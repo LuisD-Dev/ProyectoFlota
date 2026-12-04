@@ -4,7 +4,7 @@ using MantenimientoFlota.Domain.DTO.PatternResult;
 using MapsterMapper;
 using MantenimientoFlota.Domain.DTO.CategoriaActivo;
 using MantenimientoFlota.Application.Interfaces;
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 using MantenimientoFlota.Domain.Entities;
 
 namespace MantenimientoFlota.Application.Implementation;

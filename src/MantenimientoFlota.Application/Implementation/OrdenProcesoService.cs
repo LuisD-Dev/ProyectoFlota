@@ -7,7 +7,7 @@ using MantenimientoFlota.Domain.DTO.PatternResult;
 using MantenimientoFlota.Domain.DTO.Repuesto;
 using MantenimientoFlota.Domain.Entities;
 using MantenimientoFlota.Domain.Exceptions;
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 using E = MantenimientoFlota.Domain.Constants.EstadoOrdenMantenimiento;
 
 namespace MantenimientoFlota.Application.Implementation;
@@ -103,19 +103,20 @@ public sealed class OrdenProcesoService(
         orden.EstadoActual = nuevo;
     }
 
-    private void CambiarActivo(Activo activo, int nuevo)
+    private void CambiarActivo(Activo activo, int nuevo, OrdenMantenimiento orden)
     {
         if (activo.Estado == nuevo) return;
 
         repository.Agregar(new HistorialEstado
         {
             ActivoId = activo.Id,
+            OrdenOrigenId = orden.Id,
             EstadoAnterior = activo.Estado,
             EstadoNuevo = nuevo,
             FechaUtc = DateTime.UtcNow,
             UsuarioId = UsuarioId,
             Observacion =
-                "Cambio automático por orden de mantenimiento."
+                $"Cambio automático por orden {orden.Codigo}."
         });
 
         activo.Estado = nuevo;
@@ -137,25 +138,7 @@ public sealed class OrdenProcesoService(
             throw new ForbiddenException("Solo un administrador puede aprobar o rechazar una orden.");
         }
 
-        var permitido = orden.EstadoActual switch
-        {
-            E.Solicitada =>
-                nuevo is E.Diagnosticada or E.Cancelada,
-
-            E.Diagnosticada =>
-                nuevo is E.Aprobada or E.Rechazada or E.Cancelada,
-
-            E.Aprobada =>
-                nuevo is E.EnEjecucion or E.Cancelada,
-
-            E.EnEjecucion =>
-                nuevo is E.Completada or E.Cancelada,
-
-            E.EnEsperaDeRepuesto =>
-                nuevo is E.EnEjecucion or E.Cancelada,
-
-            _ => false
-        };
+        var permitido = FlujoOrden.PuedeCambiar(orden.EstadoActual, nuevo, user.Rol);
 
         if (!permitido)
         {
@@ -163,8 +146,12 @@ public sealed class OrdenProcesoService(
                 "La transición de estado no está permitida.");
         }
 
+        if (nuevo is E.Rechazada or E.Cancelada && string.IsNullOrWhiteSpace(dto.Observacion))
+            throw new InvalidRequestException("La observación es obligatoria para rechazar o cancelar.");
+
         if (nuevo == E.Diagnosticada)
         {
+            if (dto.Prioridad is null) throw new InvalidRequestException("El diagnóstico debe indicar la prioridad.");
             var especialidadId = dto.EspecialidadRequeridaId
                 ?? throw new InvalidRequestException(
                     "El diagnóstico debe indicar la especialidad requerida.");
@@ -177,6 +164,9 @@ public sealed class OrdenProcesoService(
             }
 
             orden.EspecialidadRequeridaId = especialidadId;
+            orden.Diagnostico = (dto.Diagnostico ?? dto.Observacion)?.Trim();
+            if (string.IsNullOrWhiteSpace(orden.Diagnostico)) throw new InvalidRequestException("El diagnóstico es obligatorio.");
+            if (dto.Prioridad is not null) orden.Prioridad = dto.Prioridad;
         }
 
         if (nuevo == E.Aprobada)
@@ -193,10 +183,11 @@ public sealed class OrdenProcesoService(
                     "La fecha programada debe expresarse en UTC (sufijo Z).");
             }
 
-            if (dto.FechaProgramada < orden.FechaSolicitud)
+            if (dto.FechaProgramada < orden.FechaSolicitud ||
+                dto.FechaProgramada.Value.AddHours(-6).Date < DateTime.UtcNow.AddHours(-6).Date)
             {
                 throw new InvalidRequestException(
-                    "La fecha programada no puede ser anterior a la solicitud.");
+                    "La fecha programada no puede ser anterior a hoy ni a la solicitud.");
             }
 
             orden.FechaProgramada = dto.FechaProgramada;
@@ -217,7 +208,8 @@ public sealed class OrdenProcesoService(
                     "El activo está fuera de servicio o dado de baja.");
             }
 
-            if (await repository.TieneOtraOrdenEnEjecucionAsync(
+            if (!string.Equals(orden.TipoMantenimiento, "Emergencia", StringComparison.OrdinalIgnoreCase) &&
+                await repository.TieneOtraOrdenEnEjecucionAsync(
                 orden.ActivoId,
                 orden.Id))
             {
@@ -242,7 +234,7 @@ public sealed class OrdenProcesoService(
 
             CambiarActivo(
                 orden.Activo,
-                EstadoActivo.EnMantenimiento);
+                EstadoActivo.EnMantenimiento, orden);
         }
 
         if (nuevo == E.Completada)
@@ -283,6 +275,9 @@ public sealed class OrdenProcesoService(
             ValidarImporte(orden.CostoTotal);
         }
 
+        if (nuevo == E.Completada && orden.TipoMantenimiento == "Preventivo")
+            orden.Activo.KilometrajeBasePreventivo = orden.Activo.KilometrajeActual;
+
         if (nuevo is E.Completada or E.Cancelada or E.Rechazada)
         {
             orden.FechaCierre = DateTime.UtcNow;
@@ -292,9 +287,9 @@ public sealed class OrdenProcesoService(
             (nuevo == E.Cancelada &&
              orden.EstadoActual is E.EnEjecucion or E.EnEsperaDeRepuesto))
         {
-            CambiarActivo(
-                orden.Activo,
-                EstadoActivo.Operativo);
+            if (orden.Activo.Estado == EstadoActivo.EnMantenimiento &&
+                !await repository.TieneOtraOrdenEnEjecucionAsync(orden.ActivoId, orden.Id))
+                CambiarActivo(orden.Activo, EstadoActivo.Operativo, orden);
         }
 
         RegistrarCambio(
@@ -501,13 +496,16 @@ public sealed class OrdenProcesoService(
         // Conserva el control de acceso por propietario.
         await consultas.GetByIdAsync(id);
 
-        var detalles = mapper.Map<List<RepuestoOrdenDto>>(
-            await repository.GetRepuestosAsync(id));
+        var entidades = await repository.GetRepuestosAsync(id);
+        var detalles = mapper.Map<List<RepuestoOrdenDto>>(entidades);
 
         foreach (var detalle in detalles)
         {
+            var entidad = entidades.Single(x => x.Id == detalle.Id);
+            detalle.StockDisponible = entidad.Repuesto.StockActual;
+            detalle.Faltante = detalle.Pendiente ? Math.Max(0, entidades.Where(x => x.Pendiente && x.RepuestoId == detalle.RepuestoId).Sum(x => x.Cantidad) - detalle.StockDisponible) : 0;
             detalle.Subtotal = decimal.Round(
-                detalle.Cantidad * detalle.CostoUnitario,
+                detalle.Pendiente ? 0 : detalle.Cantidad * detalle.CostoUnitario,
                 2,
                 MidpointRounding.AwayFromZero);
         }
@@ -519,7 +517,8 @@ public sealed class OrdenProcesoService(
     public async Task<Result<IReadOnlyList<TecnicoOrdenDto>>>
         GetTecnicosAsync(int id)
     {
-        await consultas.GetByIdAsync(id);
+        var orden = (await consultas.GetByIdAsync(id)).Data!;
+        var especialidad = orden.EspecialidadRequeridaId.HasValue ? await repository.GetEspecialidadAsync(orden.EspecialidadRequeridaId.Value) : null;
 
         var detalles = mapper.Map<List<TecnicoOrdenDto>>(
             await repository.GetTecnicosAsync(id));
@@ -530,6 +529,7 @@ public sealed class OrdenProcesoService(
                 detalle.HorasTrabajadas * detalle.TarifaPorHora,
                 2,
                 MidpointRounding.AwayFromZero);
+            detalle.EspecialidadNombre = especialidad?.Nombre ?? "Sin especialidad";
         }
 
         return Result<IReadOnlyList<TecnicoOrdenDto>>.Success(
@@ -568,4 +568,13 @@ public sealed class OrdenProcesoService(
         return Result<IReadOnlyList<HistorialEstadoDto>>.Success(
             mapper.Map<List<HistorialEstadoDto>>(historial));
     }
+    public async Task<Result<IReadOnlyList<HistorialEstadoDto>>> HistorialPaginadoAsync(int id, bool activo, int page, int size)
+    {
+        if (page < 1 || size < 1 || size > 100) throw new InvalidRequestException("Página positiva y tamaño entre 1 y 100 requeridos.");
+        if (activo) await activos.GetByIdAsync(id); else await consultas.GetByIdAsync(id);
+        var solicitante = user.Rol == NombresRol.SolicitanteConsulta ? UsuarioId : (int?)null;
+        var (items, total) = await repository.HistorialPaginadoAsync(activo ? null : id, activo ? id : null, solicitante, page, size);
+        return Result<IReadOnlyList<HistorialEstadoDto>>.Paged(mapper.Map<List<HistorialEstadoDto>>(items), page, size, total);
+    }
+
 }

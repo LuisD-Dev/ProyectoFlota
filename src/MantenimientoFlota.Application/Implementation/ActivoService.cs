@@ -3,10 +3,9 @@ using Microsoft.Extensions.Logging;
 using MantenimientoFlota.Domain.DTO.PatternResult;
 using MapsterMapper;
 using MantenimientoFlota.Application.Common;
-using MantenimientoFlota.Infrastructure.Exceptions;
 using MantenimientoFlota.Domain.DTO.Activo;
 using MantenimientoFlota.Application.Interfaces;
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 using MantenimientoFlota.Domain.Entities;
 using MantenimientoFlota.Domain.Constants;
 
@@ -19,21 +18,28 @@ public class ActivoService : IActivoService
     private readonly IMapper _mapper;
     private readonly ILogger<ActivoService> _logger;
     private readonly ICurrentUser _currentUser;
+    private readonly IAvanceRepository _avance;
 
     public ActivoService(IActivoRepository repository, IActivoImagenStorage imagenes, IMapper mapper, ILogger<ActivoService> logger,
-        ICurrentUser currentUser)
+        ICurrentUser currentUser, IAvanceRepository avance)
     {
         _repository = repository;
         _imagenes = imagenes;
         _mapper = mapper;
         _logger = logger;
         _currentUser = currentUser;
+        _avance = avance;
     }
 
     public async Task<Result<IReadOnlyList<ActivoDto>>> SearchAsync(BuscarActivosDto consulta)
     {
         var (items, totalRecords) = await _repository.SearchAsync(consulta);
         var data = _mapper.Map<List<ActivoDto>>(items);
+        foreach (var item in data)
+        {
+            var a = items.Single(x => x.Id == item.Id);
+            item.EstadoPreventivo = CalculosAvance.Preventivo(a, await _avance.TieneLecturasAsync(a.Id), false).EstadoPreventivo;
+        }
         return Result<IReadOnlyList<ActivoDto>>.Paged(data,
             consulta.PageNumber, consulta.PageSize, totalRecords);
     }
@@ -154,11 +160,18 @@ public class ActivoService : IActivoService
             throw new ConflictException("No se puede cambiar el estado del activo porque tiene órdenes de mantenimiento abiertas.");
         }
 
+        if (dto.Estado != activoExistente.Estado)
+            throw new ConflictException("El estado solo se cambia mediante acciones administrativas o por el proceso de la orden.");
+        if (dto.KilometrajeActual != activoExistente.KilometrajeActual)
+            throw new ConflictException("El kilometraje se actualiza mediante el registro de lecturas.");
         var activoActualizado = _mapper.Map(dto, activoExistente);
         activoActualizado.Id = id;
         activoActualizado.ImagenUrl = _imagenes.EsRutaAdministrada(id, activoExistente.ImagenUrl)
             ? activoExistente.ImagenUrl : dto.ImagenUrl ?? string.Empty;
 
+        activoActualizado.KilometrajeBasePreventivo = activoExistente.KilometrajeBasePreventivo;
+        activoActualizado.IntervaloPreventivoKm = activoExistente.IntervaloPreventivoKm;
+        activoActualizado.UmbralAvisoPreventivo = activoExistente.UmbralAvisoPreventivo;
         await _repository.UpdateAsync(activoActualizado, _currentUser.UsuarioId);
 
         _logger.LogInformation("Operación de negocio completada. Operation={Operation}", "Activo.UpdateAsync");
@@ -195,7 +208,7 @@ public class ActivoService : IActivoService
         }
 
         activo.Estado = dto.Estado.Value;
-        await _repository.UpdateEstadoAsync(activo, _currentUser.UsuarioId);
+        await _repository.UpdateEstadoAsync(activo, _currentUser.UsuarioId, dto.Observacion.Trim());
         _logger.LogInformation("Operación de negocio completada. Operation={Operation}", "Activo.CambiarEstadoAdministrativoAsync");
         return Result<object?>.Success(null, 200, "OK", "Operación completada.");
     }

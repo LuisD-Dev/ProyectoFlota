@@ -1,5 +1,5 @@
 using MantenimientoFlota.Domain.Entities;
-namespace MantenimientoFlota.Infrastructure.Interfaces;
+namespace MantenimientoFlota.Domain.Repositories;
 
 public interface IOrdenProcesoRepository
 {
@@ -17,4 +17,6 @@ public interface IOrdenProcesoRepository
     void Agregar(HistorialEstado historial);
     void Agregar(RepuestoOrden repuesto);
     void Agregar(TecnicoOrden tecnico);
+    Task<(List<HistorialEstado> Items, int Total)> HistorialPaginadoAsync(int? ordenId, int? activoId, int? solicitanteId, int page, int size);
+
 }

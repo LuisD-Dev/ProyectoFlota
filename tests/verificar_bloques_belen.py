@@ -20,6 +20,10 @@ RESULTADOS = []
 PASSWORD = 'Pruebas.' + secrets.token_hex(12)
 
 def req(method, path, body=None, token=None, expected=200):
+    if method == 'PATCH' and isinstance(body, dict) and body.get('estado') == 1 and expected != 400:
+        body = {'diagnostico': 'Diagnóstico de prueba: revisión mecánica.', 'prioridad': 'Alta', **body}
+    if method == 'PATCH' and '/Activo/' in path and path.endswith('/estado') and isinstance(body, dict):
+        body = {**body, 'observacion': 'Cambio administrativo de prueba.'}
     headers = {'Content-Type': 'application/json'}
     if token:
         headers['Authorization'] = 'Bearer ' + token
@@ -164,8 +168,8 @@ def verify():
     final = call('GET', ruta)
     assert final['costoTotal']==250 and final['fechaCierre'] is not None
     assert call('GET', f'Activo/{a}')['estado']==0
-    assert [x['estadoNuevo'] for x in call('GET', ruta+'/historial')]==[0,1,2,4,5,4,6]
-    assert [x['estadoNuevo'] for x in call('GET', f'Activo/{a}/historial')]==[1,0]
+    assert [x['estadoNuevo'] for x in call('GET', ruta+'/historial')]==[6,4,5,4,2,1,0]
+    assert [x['estadoNuevo'] for x in call('GET', f'Activo/{a}/historial')]==[0,1]
     estado(4, expected=409)
     call('POST', ruta+'/repuestos', {'repuestos':[{'repuestoId':rid1,'cantidad':1}]},expected=409,token=coord)
     call('POST', ruta+'/tecnicos', {'tecnicoId':tid,'horasTrabajadas':1},expected=409,token=coord)
@@ -213,7 +217,7 @@ def verify():
     assert call('GET',cancel_path)['estadoActual']==7
     assert call('GET',f'Activo/{cancel_asset}')['estado']==0
     assert stock(rid2)==stock_before_cancel-1
-    assert [x['estadoNuevo'] for x in call('GET',cancel_path+'/historial')]==[0,1,2,4,5,7]
+    assert [x['estadoNuevo'] for x in call('GET',cancel_path+'/historial')]==[7,5,4,2,1,0]
     call('PATCH',cancel_path+'/estado',{'estado':4},expected=409,token=coord)
     RESULTADOS.append({'caso':'cancelar espera: activo operativo, historial y consumo conservados'})
     # Auditoría de cambios administrativos; reenvío del mismo estado no duplica.
@@ -221,6 +225,9 @@ def verify():
     call('PATCH',f'Activo/{free}/estado',{'estado':2})
     call('PATCH',f'Activo/{free}/estado',{'estado':2})
     assert len(call('GET',f'Activo/{free}/historial'))==1
+    # Casos de preventivo, scoring, reportes y validaciones del Avance 2.
+    from verificar_avance2 import verificar_avance2
+    verificar_avance2(call, admin, coord, s1)
     # Los tokens previos dejan de funcionar al cambiar rol o desactivar usuario.
     call('PUT',f"Usuario/{coord_user['id']}",{'login':'coordqa','nombreCompleto':'Actualizado',
         'correo':'coordqa@qa.example','rolId':roles['Solicitante/Consulta']})

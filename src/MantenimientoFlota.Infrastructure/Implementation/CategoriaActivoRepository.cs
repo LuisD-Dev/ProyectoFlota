@@ -1,5 +1,5 @@
 using MantenimientoFlota.Domain.DTO.CategoriaActivo;
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 using MantenimientoFlota.Domain.Entities;
 using MantenimientoFlota.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +18,7 @@ public class CategoriaActivoRepository : ICategoriaActivoRepository
     public async Task<IEnumerable<CategoriaActivo>> GetAllAsync()
     {
         return await _context.CategoriasActivo
-            .AsNoTracking()
+            .Include(x => x.Activos).AsNoTracking()
             .ToListAsync();
     }
 

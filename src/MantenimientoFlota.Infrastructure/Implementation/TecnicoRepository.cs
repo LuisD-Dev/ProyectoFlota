@@ -1,5 +1,5 @@
 using MantenimientoFlota.Domain.DTO.Tecnico;
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 using MantenimientoFlota.Domain.Entities;
 using MantenimientoFlota.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +19,7 @@ public class TecnicoRepository : ITecnicoRepository
         bool? disponible = null,
         int? especialidadId = null)
     {
-        IQueryable<Tecnico> query = _context.Tecnicos.AsNoTracking();
+        IQueryable<Tecnico> query = _context.Tecnicos.AsNoTracking().Include(x => x.TecnicoEspecialidades);
 
         if (disponible.HasValue)
         {
@@ -44,7 +44,7 @@ public class TecnicoRepository : ITecnicoRepository
     public async Task<Tecnico?> GetByIdAsync(int id)
     {
         return await _context.Tecnicos
-            .AsNoTracking()
+            .Include(x => x.TecnicoEspecialidades).AsNoTracking()
             .FirstOrDefaultAsync(tecnico => tecnico.Id == id);
     }
 

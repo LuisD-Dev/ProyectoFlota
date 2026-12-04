@@ -54,4 +54,5 @@ public sealed class OrdenMantenimientoDto
     /// <example>0</example>
     [System.ComponentModel.Description("Estado de la orden: 0 Solicitada, 1 Diagnosticada, 2 Aprobada, 3 Rechazada, 4 EnEjecucion, 5 EnEsperaDeRepuesto, 6 Completada, 7 Cancelada. Al crear se asigna 0 en el servidor.")]
     public int EstadoActual { get; set; }
+    public int DiasEnEstadoActual { get; set; }
 }

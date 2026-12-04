@@ -28,7 +28,7 @@ connection=re.sub(r'(?i)(database|initial catalog)\s*=\s*[^;]*','Database='+DB,c
 password='SignalR.'+secrets.token_hex(10)
 env={**os.environ,'ASPNETCORE_ENVIRONMENT':'Development','DOTNET_ENVIRONMENT':'Development',
     'ConnectionStrings__DefaultConnection':connection,'Seed__Admin__Password':password,
-    'Jwt__Key':secrets.token_urlsafe(48),'Jwt__Issuer':'SignalR-QA','Jwt__Audience':'SignalR-QA',
+    'Research__SignalR__Enabled':'true','Jwt__Key':secrets.token_urlsafe(48),'Jwt__Issuer':'SignalR-QA','Jwt__Audience':'SignalR-QA',
     'Jwt__ExpirationMinutes':'60','ApiLogs__Directorio':str(WORK/'logs'),
     'ActivoImagenes__Directorio':str(WORK/'imagenes')}
 log=(WORK/'arranque-qa.log').open('w',encoding='utf-8')
@@ -36,6 +36,8 @@ server=subprocess.Popen(['dotnet',str(API/f'bin/{CONFIGURATION}/net10.0/Mantenim
 client=None
 results=[]
 def request(method,path,body=None,token=None,expected=200,headers=None):
+    if method == 'PATCH' and isinstance(body, dict) and body.get('estado') == 1:
+        body = {**body, 'diagnostico': 'Diagnóstico de prueba: revisión mecánica.', 'prioridad': 'Alta'}
     h={'Content-Type':'application/json',**(headers or {})}
     if token: h['Authorization']='Bearer '+token
     try:

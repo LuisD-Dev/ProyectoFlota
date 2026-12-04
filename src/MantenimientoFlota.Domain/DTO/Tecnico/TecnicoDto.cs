@@ -30,4 +30,5 @@ public sealed class TecnicoDto
     /// <summary>Tarifa del técnico por hora.</summary>
     /// <example>15000</example>
     public decimal TarifaPorHora { get; set; }
+    public int CantidadEspecialidades { get; set; }
 }

@@ -4,7 +4,7 @@ using MantenimientoFlota.Domain.DTO.PatternResult;
 using MapsterMapper;
 using MantenimientoFlota.Domain.DTO.OrdenMantenimiento;
 using MantenimientoFlota.Application.Interfaces;
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 using MantenimientoFlota.Domain.Entities;
 using MantenimientoFlota.Domain.Constants;
 
@@ -16,15 +16,17 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
     private readonly IMapper _mapper;
     private readonly ILogger<OrdenMantenimientoService> _logger;
     private readonly ICurrentUser _currentUser;
+    private readonly IOrdenProcesoRepository _proceso;
 
     public OrdenMantenimientoService(
         IOrdenMantenimientoRepository repository, IMapper mapper, ILogger<OrdenMantenimientoService> logger,
-        ICurrentUser currentUser)
+        ICurrentUser currentUser, IOrdenProcesoRepository proceso)
     {
         _repository = repository;
         _mapper = mapper;
         _logger = logger;
         _currentUser = currentUser;
+        _proceso = proceso;
     }
 
     /// <summary>
@@ -73,20 +75,39 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         var fechaSolicitud = DateOnly.FromDateTime(orden.FechaSolicitud);
         detalle.DiasTranscurridosDesdeSolicitud = Math.Max(
             0, fechaReferencia.DayNumber - fechaSolicitud.DayNumber);
+        var repuestos = await _proceso.GetRepuestosAsync(id);
+        var tecnicos = await _proceso.GetTecnicosAsync(id);
+        var costoRepuestos = repuestos.Where(x => !x.Pendiente).Sum(x => Common.CalculosAvance.Redondear(x.Cantidad * x.CostoUnitario));
+        var costoTrabajo = tecnicos.Sum(x => Common.CalculosAvance.Redondear(x.HorasTrabajadas * x.TarifaPorHora));
+        detalle.Totales = new(tecnicos.Sum(x => x.HorasTrabajadas), costoTrabajo, costoRepuestos, orden.EstadoActual == 6 ? orden.CostoTotal : costoRepuestos + costoTrabajo);
+        detalle.CostoTotal = detalle.Totales.Total;
+        var pendientes = repuestos.Where(x => x.Pendiente).ToList();
+        var reanudar = pendientes.Count > 0 && pendientes.GroupBy(x => x.RepuestoId).All(g => g.First().Repuesto.StockActual >= g.Sum(x => x.Cantidad));
+        detalle.AccionesDisponibles = FlujoOrden.Siguientes(orden.EstadoActual)
+            .Where(n => FlujoOrden.PuedeCambiar(orden.EstadoActual, n, _currentUser.Rol))
+            .Where(n => !(orden.EstadoActual == 5 && n == 4 && !reanudar))
+            .Where(n => !(n == 4 && orden.Activo.Estado is EstadoActivo.FueraDeServicio or EstadoActivo.DadoDeBaja))
+            .Where(n => !(n == 6 && (pendientes.Count > 0 || tecnicos.Count == 0)))
+            .Select(n => new MantenimientoFlota.Domain.DTO.Avance2.AccionOrdenDto(n, FlujoOrden.Titulo(n, orden.EstadoActual))).ToList();
+        detalle.PuedeRegistrarTecnicos = detalle.PuedeRegistrarRepuestos = orden.EstadoActual == 4 && _currentUser.Rol is NombresRol.Administrador or NombresRol.CoordinadorTecnico;
         _logger.LogDebug("Operación de negocio completada. Operation={Operation}", "OrdenMantenimiento.GetByIdAsync");
         return Result<OrdenMantenimientoDetalleDto>.Success(detalle, 200);
     }
 
     public async Task<Result<OrdenMantenimientoDto>> CreateAsync(
-        CrearOrdenMantenimientoDto dto)
+        CrearOrdenMantenimientoDto dto) => await _proceso.EjecutarAsync(async () =>
     {
         var activoId = dto.ActivoId!.Value;
 
-        if (!await _repository.ActivoExistsAsync(activoId))
+        var activo = await _repository.GetActivoAsync(activoId);
+        if (activo is null)
         {
             throw new ResourceNotFoundException($"No se encontró el activo con id {dto.ActivoId}.");
         }
 
+        if (activo.Estado == EstadoActivo.DadoDeBaja || activo.Estado == EstadoActivo.FueraDeServicio ||
+            (activo.Estado == EstadoActivo.EnMantenimiento && !string.Equals(dto.TipoMantenimiento, "Emergencia", StringComparison.OrdinalIgnoreCase)))
+            throw new ConflictException("El activo no admite solicitudes normales en su estado actual; en mantenimiento solo se permite Emergencia.");
         var orden = _mapper.Map<OrdenMantenimiento>(dto);
         orden.Codigo = $"OM-{Guid.NewGuid():N}";
         orden.FechaSolicitud = DateTime.UtcNow;
@@ -102,5 +123,17 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         _logger.LogInformation("Operación de negocio completada. Operation={Operation}", "OrdenMantenimiento.CreateAsync");
 
         return Result<OrdenMantenimientoDto>.Success(_mapper.Map<OrdenMantenimientoDto>(ordenCompleta), 201);
+    });
+    public async Task<Result<IReadOnlyList<OrdenMantenimientoDto>>> SearchAsync(BuscarOrdenesDto consulta)
+    {
+        var (items, total) = await _repository.SearchAsync(consulta, FiltroPorSolicitante());
+        var data = _mapper.Map<List<OrdenMantenimientoDto>>(items);
+        foreach (var item in data)
+        {
+            var fecha = await _repository.UltimoCambioAsync(item.Id) ?? item.FechaSolicitud;
+            item.DiasEnEstadoActual = Math.Max(0, (DateTime.UtcNow.Date - fecha.Date).Days);
+        }
+        return Result<IReadOnlyList<OrdenMantenimientoDto>>.Paged(data, consulta.PageNumber, consulta.PageSize, total);
     }
+
 }

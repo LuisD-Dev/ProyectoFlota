@@ -1,105 +1,165 @@
-import { createBrowserRouter } from 'react-router'
+import ErrorPage from "@/components/shared/ErrorPage";
+import { createBrowserRouter } from "react-router";
 
-import AppLayout from '@/components/layout/AppLayout'
-import NotFound from '@/components/shared/NotFound'
+import AppLayout from "@/components/layout/AppLayout";
+import NotFound from "@/components/shared/NotFound";
 
-import HomePage from '@/features/home/pages/HomePage'
-import LoginPage from '@/features/auth/pages/LoginPage'
-
-import ActivosPage from '@/features/activos/pages/ActivosPage'
-import ActivoDetallePage from '@/features/activos/pages/ActivoDetallePage'
-
-import CategoriasPage from '@/features/categorias/pages/CategoriasPage'
-
-import OrdenesPage from '@/features/ordenes/pages/OrdenesPage'
-import OrdenDetallePage from '@/features/ordenes/pages/OrdenDetallePage'
-
-import StockAlertsPage from '@/features/stock/pages/StockAlertsPage'
-
-import TecnicosPage from '@/features/tecnicos/pages/TecnicosPage'
-import TecnicoDetallePage from '@/features/tecnicos/pages/TecnicoDetallePage'
-import EspecialidadesPage from '@/features/especialidades/pages/EspecialidadesPage'
-import RepuestosPage from '@/features/repuestos/pages/RepuestosPage'
-import RepuestoDetallePage from '@/features/repuestos/pages/RepuestoDetallePage'
-import ProveedoresPage from '@/features/proveedores/pages/ProveedoresPage'
-import UsuariosPage from '@/features/usuarios/pages/UsuariosPage'
-
-import ProtectedRoute from '@/routes/ProtectedRoute'
+import ProtectedRoute from "@/routes/ProtectedRoute";
 
 export const router = createBrowserRouter([
-    {
-        path: '/login',
-        element: <LoginPage />,
-    },
-    {
-        element: <ProtectedRoute />,
+  {
+    path: "/login",
+    errorElement: <ErrorPage />,
+    lazy: async () => ({
+      Component: (await import("@/features/auth/pages/LoginPage")).default,
+    }),
+  },
+  {
+    element: <ProtectedRoute />,
+    errorElement: <ErrorPage />,
+    children: [
+      {
+        path: "/",
+        element: <AppLayout />,
         children: [
-            {
-                path: '/',
-                element: <AppLayout />,
-                children: [
-                    {
-                        index: true,
-                        element: <HomePage />,
-                    },
-                    {
-                        path: 'activos',
-                        element: <ActivosPage />,
-                    },
-                    {
-                        path: 'activos/:id',
-                        element: <ActivoDetallePage />,
-                    },
-                    {
-                        path: 'categorias',
-                        element: <CategoriasPage />,
-                    },
-                    {
-                        path: 'alertas-stock',
-                        element: <StockAlertsPage />,
-                    },
-                    {
-                        path: 'tecnicos',
-                        element: <TecnicosPage />,
-                    },
-                    {
-                        path: 'tecnicos/:id',
-                        element: <TecnicoDetallePage />,
-                    },
-                    {
-                        path: 'especialidades',
-                        element: <EspecialidadesPage />,
-                    },
-                    {
-                        path: 'repuestos',
-                        element: <RepuestosPage />,
-                    },
-                    {
-                        path: 'repuestos/:id',
-                        element: <RepuestoDetallePage />,
-                    },
-                    {
-                        path: 'proveedores',
-                        element: <ProveedoresPage />,
-                    },
-                    {
-                        path: 'usuarios',
-                        element: <UsuariosPage />,
-                    },
-                    {
-                        path: 'ordenes',
-                        element: <OrdenesPage />,
-                    },
-                    {
-                        path: 'ordenes/:id',
-                        element: <OrdenDetallePage />,
-                    },
-                ],
-            },
+          {
+            path: "preventivo",
+            lazy: async () => ({
+              Component: (
+                await import("@/features/preventivo/pages/PreventivoPage")
+              ).default,
+            }),
+          },
+          {
+            path: "reportes/dashboard",
+            lazy: async () => ({
+              Component: (
+                await import("@/features/reportes/pages/DashboardPage")
+              ).default,
+            }),
+          },
+          {
+            path: "ordenes/:id/costos",
+            lazy: async () => ({
+              Component: (await import("@/features/reportes/pages/CostosPage"))
+                .default,
+            }),
+          },
+          {
+            index: true,
+            lazy: async () => ({
+              Component: (await import("@/features/home/pages/HomePage"))
+                .default,
+            }),
+          },
+          {
+            path: "activos",
+            lazy: async () => ({
+              Component: (await import("@/features/activos/pages/ActivosPage"))
+                .default,
+            }),
+          },
+          {
+            path: "activos/:id",
+            lazy: async () => ({
+              Component: (
+                await import("@/features/activos/pages/ActivoDetallePage")
+              ).default,
+            }),
+          },
+          {
+            path: "categorias",
+            lazy: async () => ({
+              Component: (
+                await import("@/features/categorias/pages/CategoriasPage")
+              ).default,
+            }),
+          },
+          {
+            path: "alertas-stock",
+            lazy: async () => ({
+              Component: (
+                await import("@/features/stock/pages/StockAlertsPage")
+              ).default,
+            }),
+          },
+          {
+            path: "tecnicos",
+            lazy: async () => ({
+              Component: (
+                await import("@/features/tecnicos/pages/TecnicosPage")
+              ).default,
+            }),
+          },
+          {
+            path: "tecnicos/:id",
+            lazy: async () => ({
+              Component: (
+                await import("@/features/tecnicos/pages/TecnicoDetallePage")
+              ).default,
+            }),
+          },
+          {
+            path: "especialidades",
+            lazy: async () => ({
+              Component: (
+                await import("@/features/especialidades/pages/EspecialidadesPage")
+              ).default,
+            }),
+          },
+          {
+            path: "repuestos",
+            lazy: async () => ({
+              Component: (
+                await import("@/features/repuestos/pages/RepuestosPage")
+              ).default,
+            }),
+          },
+          {
+            path: "repuestos/:id",
+            lazy: async () => ({
+              Component: (
+                await import("@/features/repuestos/pages/RepuestoDetallePage")
+              ).default,
+            }),
+          },
+          {
+            path: "proveedores",
+            lazy: async () => ({
+              Component: (
+                await import("@/features/proveedores/pages/ProveedoresPage")
+              ).default,
+            }),
+          },
+          {
+            path: "usuarios",
+            lazy: async () => ({
+              Component: (
+                await import("@/features/usuarios/pages/UsuariosPage")
+              ).default,
+            }),
+          },
+          {
+            path: "ordenes",
+            lazy: async () => ({
+              Component: (await import("@/features/ordenes/pages/OrdenesPage"))
+                .default,
+            }),
+          },
+          {
+            path: "ordenes/:id",
+            lazy: async () => ({
+              Component: (
+                await import("@/features/ordenes/pages/OrdenDetallePage")
+              ).default,
+            }),
+          },
         ],
-    },
-    {
-        path: '*',
-        element: <NotFound />,
-    },
-])
+      },
+    ],
+  },
+  {
+    path: "*",
+    element: <NotFound />,
+  },
+]);

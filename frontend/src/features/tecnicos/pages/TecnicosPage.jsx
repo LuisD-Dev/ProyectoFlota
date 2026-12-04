@@ -1,224 +1,286 @@
-import { useState } from 'react'
-import { Link, useOutletContext } from 'react-router'
-import { toast } from 'sonner'
+import { especialidadService } from "@/services/especialidadService";
+import { useState } from "react";
+import { Link, useOutletContext } from "react-router";
+import { toast } from "sonner";
 
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table'
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
-import ConfirmDialog from '@/components/shared/ConfirmDialog'
-import EstadoConsulta from '@/components/shared/EstadoConsulta'
-import TecnicoFormDialog from '@/features/tecnicos/components/TecnicoFormDialog'
-import { useApiQuery } from '@/hooks/useApiQuery'
-import { tecnicoService } from '@/services/tecnicoService'
-import { getErrorMessage } from '@/utils/apiError'
-import { formatDecimal } from '@/utils/format'
+import ConfirmDialog from "@/components/shared/ConfirmDialog";
+import EstadoConsulta from "@/components/shared/EstadoConsulta";
+import TecnicoFormDialog from "@/features/tecnicos/components/TecnicoFormDialog";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import { tecnicoService } from "@/services/tecnicoService";
+import { getErrorMessage } from "@/utils/apiError";
+import { formatDecimal } from "@/utils/format";
 
 export default function TecnicosPage() {
-    const { user } = useOutletContext()
+  const { user } = useOutletContext();
 
-    const puedeAdministrar = user.rol === 'Administrador'
-    const puedeConsultar =
-        puedeAdministrar || user.rol === 'Coordinador/Técnico'
+  const [especialidadFiltro, setEspecialidadFiltro] = useState("");
+  const [texto, setTexto] = useState("");
+  const [disponibilidad, setDisponibilidad] = useState("");
+  const puedeAdministrar = user.rol === "Administrador";
+  const puedeConsultar = puedeAdministrar || user.rol === "Coordinador/Técnico";
 
-    const { data: tecnicos, error, loading, reload } = useApiQuery(
-        (options) => tecnicoService.getAll(options),
-        'tecnicos',
-        puedeConsultar,
-    )
+  const {
+    data: tecnicos,
+    error,
+    loading,
+    reload,
+  } = useApiQuery(
+    (options) =>
+      tecnicoService.getAll({
+        ...options,
+        params: {
+          especialidadId: especialidadFiltro || undefined,
+          disponible: disponibilidad ? disponibilidad === "true" : undefined,
+        },
+      }),
+    `tecnicos-${especialidadFiltro}-${disponibilidad}`,
+    puedeConsultar,
+  );
 
-    const [formulario, setFormulario] = useState(null)
-    const [tecnicoEliminar, setTecnicoEliminar] = useState(null)
-    const [eliminando, setEliminando] = useState(false)
-    const [errorEliminar, setErrorEliminar] = useState(null)
+  const especialidades = useApiQuery(
+    especialidadService.getAll,
+    "especialidades-filtro",
+    puedeConsultar,
+  );
+  const [formulario, setFormulario] = useState(null);
+  const [tecnicoEliminar, setTecnicoEliminar] = useState(null);
+  const [eliminando, setEliminando] = useState(false);
+  const [errorEliminar, setErrorEliminar] = useState(null);
 
-    function tecnicoGuardado() {
-        setFormulario(null)
-        reload()
+  function tecnicoGuardado() {
+    setFormulario(null);
+    reload();
+  }
+
+  function solicitarEliminar(tecnico) {
+    setErrorEliminar(null);
+    setTecnicoEliminar(tecnico);
+  }
+
+  function cancelarEliminar() {
+    if (eliminando) return;
+    setTecnicoEliminar(null);
+    setErrorEliminar(null);
+  }
+
+  async function eliminar() {
+    if (!tecnicoEliminar || eliminando) return;
+
+    setEliminando(true);
+    setErrorEliminar(null);
+
+    try {
+      await tecnicoService.remove(tecnicoEliminar.id);
+      toast.success("Técnico eliminado correctamente.");
+      setTecnicoEliminar(null);
+      reload();
+    } catch (err) {
+      setErrorEliminar(getErrorMessage(err));
+    } finally {
+      setEliminando(false);
     }
+  }
 
-    function solicitarEliminar(tecnico) {
-        setErrorEliminar(null)
-        setTecnicoEliminar(tecnico)
-    }
+  const visibles = (tecnicos ?? []).filter(
+    (t) =>
+      (!texto ||
+        `${t.nombreCompleto} ${t.identificacion}`
+          .toLowerCase()
+          .includes(texto.toLowerCase())) &&
+      (!disponibilidad || String(t.disponible) === disponibilidad),
+  );
 
-    function cancelarEliminar() {
-        if (eliminando) return
-        setTecnicoEliminar(null)
-        setErrorEliminar(null)
-    }
+  if (!puedeConsultar) {
+    return <p role="alert">No tiene permisos para consultar los técnicos.</p>;
+  }
 
-    async function eliminar() {
-        if (!tecnicoEliminar || eliminando) return
+  return (
+    <section className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Técnicos</h1>
+          <p className="text-sm text-muted-foreground">
+            Personal de mantenimiento, disponibilidad y tarifas.
+          </p>
+        </div>
 
-        setEliminando(true)
-        setErrorEliminar(null)
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={reload} disabled={loading}>
+            Actualizar
+          </Button>
 
-        try {
-            await tecnicoService.remove(tecnicoEliminar.id)
-            toast.success('Técnico eliminado correctamente.')
-            setTecnicoEliminar(null)
-            reload()
-        } catch (err) {
-            setErrorEliminar(getErrorMessage(err))
-        } finally {
-            setEliminando(false)
-        }
-    }
+          {puedeAdministrar && (
+            <Button onClick={() => setFormulario({ tecnico: null })}>
+              Nuevo técnico
+            </Button>
+          )}
+        </div>
+      </div>
 
-    if (!puedeConsultar) {
-        return (
-            <p role="alert">No tiene permisos para consultar los técnicos.</p>
-        )
-    }
+      <div className="flex flex-wrap gap-4">
+        <label>
+          Buscar técnico{" "}
+          <input
+            className="rounded border bg-background p-2"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+          />
+        </label>
+        <label>
+          Disponibilidad{" "}
+          <select
+            className="rounded border bg-background p-2"
+            value={disponibilidad}
+            onChange={(e) => setDisponibilidad(e.target.value)}
+          >
+            <option value="">Todos</option>
+            <option value="true">Disponible</option>
+            <option value="false">No disponible</option>
+          </select>
+        </label>
+      </div>
+      <label>
+        Especialidad{" "}
+        <select
+          className="rounded border bg-background p-2"
+          value={especialidadFiltro}
+          onChange={(e) => setEspecialidadFiltro(e.target.value)}
+        >
+          <option value="">Todas</option>
+          {(especialidades.data ?? []).map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.nombre}
+            </option>
+          ))}
+        </select>
+      </label>
+      <EstadoConsulta
+        data={tecnicos}
+        error={error}
+        onRetry={reload}
+        loadingText="Cargando técnicos..."
+      />
 
-    return (
-        <section className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 className="text-2xl font-semibold">Técnicos</h1>
-                    <p className="text-sm text-muted-foreground">
-                        Personal de mantenimiento, disponibilidad y tarifas.
-                    </p>
-                </div>
+      {tecnicos &&
+        !error &&
+        (visibles.length === 0 ? (
+          <p>No hay técnicos registrados.</p>
+        ) : (
+          <div
+            className={`overflow-x-auto rounded-md border ${loading ? "opacity-60" : ""}`}
+          >
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nombre</TableHead>
+                  <TableHead>Identificación</TableHead>
+                  <TableHead>Contacto</TableHead>
+                  <TableHead>Especialidades</TableHead>
+                  <TableHead>Disponibilidad</TableHead>
+                  <TableHead className="text-right">Tarifa por hora</TableHead>
+                  <TableHead>Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
 
-                <div className="flex gap-2">
-                    <Button variant="outline" onClick={reload} disabled={loading}>
-                        Actualizar
-                    </Button>
-
-                    {puedeAdministrar && (
-                        <Button onClick={() => setFormulario({ tecnico: null })}>
-                            Nuevo técnico
+              <TableBody>
+                {visibles.map((tecnico) => (
+                  <TableRow key={tecnico.id}>
+                    <TableCell className="font-medium">
+                      {tecnico.nombreCompleto}
+                    </TableCell>
+                    <TableCell>{tecnico.identificacion}</TableCell>
+                    <TableCell className="whitespace-normal">
+                      <div>{tecnico.telefono || "—"}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {tecnico.correo || "Sin correo"}
+                      </div>
+                    </TableCell>
+                    <TableCell>{tecnico.cantidadEspecialidades}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={
+                          tecnico.disponible
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                            : "border-slate-300 bg-slate-100 text-slate-700"
+                        }
+                      >
+                        {tecnico.disponible ? "Disponible" : "No disponible"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {formatDecimal(tecnico.tarifaPorHora)}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-2">
+                        <Button asChild variant="outline" size="sm">
+                          <Link to={`/tecnicos/${tecnico.id}`}>
+                            Ver / especialidades
+                          </Link>
                         </Button>
-                    )}
-                </div>
-            </div>
 
-            <EstadoConsulta
-                data={tecnicos}
-                error={error}
-                onRetry={reload}
-                loadingText="Cargando técnicos..."
-            />
+                        {puedeAdministrar && (
+                          <>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setFormulario({ tecnico })}
+                            >
+                              Editar
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-destructive"
+                              onClick={() => solicitarEliminar(tecnico)}
+                            >
+                              Eliminar
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        ))}
 
-            {tecnicos && !error && (
-                tecnicos.length === 0 ? (
-                    <p>No hay técnicos registrados.</p>
-                ) : (
-                    <div
-                        className={`overflow-x-auto rounded-md border ${loading ? 'opacity-60' : ''}`}
-                    >
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Nombre</TableHead>
-                                    <TableHead>Identificación</TableHead>
-                                    <TableHead>Contacto</TableHead>
-                                    <TableHead>Disponibilidad</TableHead>
-                                    <TableHead className="text-right">
-                                        Tarifa por hora
-                                    </TableHead>
-                                    <TableHead>Acciones</TableHead>
-                                </TableRow>
-                            </TableHeader>
+      {formulario !== null && (
+        <TecnicoFormDialog
+          tecnico={formulario.tecnico}
+          onClose={() => setFormulario(null)}
+          onSaved={tecnicoGuardado}
+        />
+      )}
 
-                            <TableBody>
-                                {tecnicos.map((tecnico) => (
-                                    <TableRow key={tecnico.id}>
-                                        <TableCell className="font-medium">
-                                            {tecnico.nombreCompleto}
-                                        </TableCell>
-                                        <TableCell>{tecnico.identificacion}</TableCell>
-                                        <TableCell className="whitespace-normal">
-                                            <div>{tecnico.telefono || '—'}</div>
-                                            <div className="text-xs text-muted-foreground">
-                                                {tecnico.correo || 'Sin correo'}
-                                            </div>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge
-                                                variant="outline"
-                                                className={
-                                                    tecnico.disponible
-                                                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                                                        : 'border-slate-300 bg-slate-100 text-slate-700'
-                                                }
-                                            >
-                                                {tecnico.disponible
-                                                    ? 'Disponible'
-                                                    : 'No disponible'}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            {formatDecimal(tecnico.tarifaPorHora)}
-                                        </TableCell>
-                                        <TableCell>
-                                            <div className="flex flex-wrap gap-2">
-                                                <Button asChild variant="outline" size="sm">
-                                                    <Link to={`/tecnicos/${tecnico.id}`}>
-                                                        Ver / especialidades
-                                                    </Link>
-                                                </Button>
-
-                                                {puedeAdministrar && (
-                                                    <>
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onClick={() => setFormulario({ tecnico })}
-                                                        >
-                                                            Editar
-                                                        </Button>
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            className="text-destructive"
-                                                            onClick={() => solicitarEliminar(tecnico)}
-                                                        >
-                                                            Eliminar
-                                                        </Button>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </div>
-                )
-            )}
-
-            {formulario !== null && (
-                <TecnicoFormDialog
-                    tecnico={formulario.tecnico}
-                    onClose={() => setFormulario(null)}
-                    onSaved={tecnicoGuardado}
-                />
-            )}
-
-            <ConfirmDialog
-                open={tecnicoEliminar !== null}
-                title="Eliminar técnico"
-                description={
-                    tecnicoEliminar
-                        ? `¿Desea eliminar al técnico "${tecnicoEliminar.nombreCompleto}"? Si tiene especialidades asociadas, primero debe quitarlas.`
-                        : ''
-                }
-                confirmText="Eliminar"
-                loading={eliminando}
-                error={errorEliminar}
-                onConfirm={eliminar}
-                onCancel={cancelarEliminar}
-            />
-        </section>
-    )
+      <ConfirmDialog
+        open={tecnicoEliminar !== null}
+        title="Eliminar técnico"
+        description={
+          tecnicoEliminar
+            ? `¿Desea eliminar al técnico "${tecnicoEliminar.nombreCompleto}"? Si tiene especialidades asociadas, primero debe quitarlas.`
+            : ""
+        }
+        confirmText="Eliminar"
+        loading={eliminando}
+        error={errorEliminar}
+        onConfirm={eliminar}
+        onCancel={cancelarEliminar}
+      />
+    </section>
+  );
 }

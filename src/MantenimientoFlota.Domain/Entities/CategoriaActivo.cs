@@ -11,4 +11,5 @@ public class CategoriaActivo
     public int IntervaloMantenimientoKm { get; set; }
 
     public ICollection<Activo> Activos { get; set; } = new List<Activo>();
+    public decimal UmbralAvisoPreventivo { get; set; } = 80m;
 }

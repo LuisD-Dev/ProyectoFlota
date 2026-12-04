@@ -63,15 +63,15 @@ public static class MapsterConfig
             .Map(dest => dest.Descripcion, src => src.Descripcion ?? string.Empty)
             .Map(dest => dest.Placa, src => src.Placa ?? string.Empty);
 
-        config.NewConfig<CategoriaActivo, CategoriaActivoDto>();
+        config.NewConfig<CategoriaActivo, CategoriaActivoDto>().Map(d => d.CantidadActivos, s => s.Activos.Count);
 
         config.NewConfig<Especialidad, EspecialidadDto>();
 
-        config.NewConfig<Tecnico, TecnicoDto>();
+        config.NewConfig<Tecnico, TecnicoDto>().Map(d => d.CantidadEspecialidades, s => s.TecnicoEspecialidades.Count);
 
         config.NewConfig<Proveedor, ProveedorDto>();
 
-        config.NewConfig<Repuesto, RepuestoDto>();
+        config.NewConfig<Repuesto, RepuestoDto>().Map(d => d.StockBajo, s => s.StockActual < s.StockMinimo).Map(d => d.FaltanteStockMinimo, s => s.StockActual < s.StockMinimo ? s.StockMinimo - s.StockActual : 0m);
 
         config.NewConfig<TecnicoEspecialidad, TecnicoEspecialidadDto>()
             .Map(dest => dest.TecnicoNombreCompleto, src => src.Tecnico == null ? string.Empty : src.Tecnico.NombreCompleto)
@@ -259,7 +259,7 @@ public static class MapsterConfig
             .Ignore(dest => dest.Id).Ignore(dest => dest.PasswordHash).Ignore(dest => dest.Rol)
             .Ignore(dest => dest.FechaCreacionUtc).Ignore(dest => dest.UltimoAccesoUtc).Ignore(dest => dest.Activo);
 
-        config.NewConfig<MantenimientoFlota.Domain.Entities.HistorialEstado, MantenimientoFlota.Domain.DTO.OrdenMantenimiento.HistorialEstadoDto>();
+        config.NewConfig<MantenimientoFlota.Domain.Entities.HistorialEstado, MantenimientoFlota.Domain.DTO.OrdenMantenimiento.HistorialEstadoDto>().Map(d => d.UsuarioNombre, s => s.Usuario.NombreCompleto).Map(d => d.OrdenCodigo, s => s.OrdenOrigen == null ? null : s.OrdenOrigen.Codigo);
         config.NewConfig<MantenimientoFlota.Domain.Entities.RepuestoOrden, MantenimientoFlota.Domain.DTO.OrdenMantenimiento.RepuestoOrdenDto>()
             .Map(dest => dest.Nombre, src => src.Repuesto.Nombre)
             .Ignore(dest => dest.Subtotal);

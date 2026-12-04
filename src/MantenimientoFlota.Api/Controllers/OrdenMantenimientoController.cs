@@ -37,7 +37,7 @@ public sealed class OrdenMantenimientoController : ControllerBase
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoDto>>>> GetAllAsync(
         [FromServices] ILogger<OrdenMantenimientoController> logger,
-        [FromQuery] [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int? activoId = null)
+        [FromQuery][Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int? activoId = null)
     {
         logger.LogInformation("Operación invocada. Operation={Operation}", "OrdenMantenimiento.GetAllAsync");
 
@@ -103,4 +103,10 @@ public sealed class OrdenMantenimientoController : ControllerBase
             new { id = orden!.Id },
             result);
     }
+    /// <summary>Buscar órdenes propias o gestionables, con filtros y paginación en SQL.</summary>
+    [HttpGet("buscar")]
+    [Authorize(Policy = AuthorizationPolicies.TodosLosRoles)]
+    [ProducesResponseType(typeof(MantenimientoFlota.Domain.DTO.PatternResult.Result<IReadOnlyList<OrdenMantenimientoDto>>), 200)]
+    public async Task<IActionResult> Buscar([FromQuery] BuscarOrdenesDto consulta) => this.FromResult(await _service.SearchAsync(consulta));
+
 }

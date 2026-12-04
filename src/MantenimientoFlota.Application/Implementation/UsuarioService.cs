@@ -5,7 +5,7 @@ using MantenimientoFlota.Domain.DTO.Usuario;
 using MantenimientoFlota.Domain.DTO.PatternResult;
 using MantenimientoFlota.Domain.Entities;
 using MantenimientoFlota.Domain.Exceptions;
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 namespace MantenimientoFlota.Application.Implementation;
 
 public sealed class UsuarioService(IUsuarioRepository repository, IMapper mapper) : IUsuarioService

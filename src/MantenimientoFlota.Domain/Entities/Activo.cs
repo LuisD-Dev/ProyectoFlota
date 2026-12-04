@@ -30,4 +30,8 @@ public class Activo
 
     public ICollection<OrdenMantenimiento> OrdenesMantenimiento { get; set; } =
         new List<OrdenMantenimiento>();
+    public int KilometrajeBasePreventivo { get; set; }
+    public int? IntervaloPreventivoKm { get; set; }
+    public decimal? UmbralAvisoPreventivo { get; set; }
+
 }

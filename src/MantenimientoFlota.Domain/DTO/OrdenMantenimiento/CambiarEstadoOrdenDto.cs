@@ -10,4 +10,6 @@ public sealed class CambiarEstadoOrdenDto
     public DateTime? FechaProgramada { get; set; }
     [MaxLength(1000), RegularExpression(@"^[^<>]*$")]
     public string? Observacion { get; set; }
+    [MaxLength(1000), RegularExpression(@"^[^<>]*$")] public string? Diagnostico { get; set; }
+    [RegularExpression("^(Baja|Media|Alta|Crítica)$")] public string? Prioridad { get; set; }
 }

@@ -47,4 +47,10 @@ public sealed class OrdenMantenimientoDetalleDto
     public ActivoOrdenResumenDto Activo { get; set; } = new();
     /// <summary>Días transcurridos desde la fecha de solicitud.</summary>
     public int DiasTranscurridosDesdeSolicitud { get; set; }
+    public string? Diagnostico { get; set; }
+    public List<MantenimientoFlota.Domain.DTO.Avance2.AccionOrdenDto> AccionesDisponibles { get; set; } = [];
+    public bool PuedeRegistrarTecnicos { get; set; }
+    public bool PuedeRegistrarRepuestos { get; set; }
+    public MantenimientoFlota.Domain.DTO.Avance2.TotalesOrdenDto Totales { get; set; } = new(0, 0, 0, 0);
+
 }

@@ -1,11 +1,11 @@
 using MantenimientoFlota.Domain.DTO.Activo;
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 using MantenimientoFlota.Domain.Entities;
 using MantenimientoFlota.Domain.Constants;
 using MantenimientoFlota.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
-using MantenimientoFlota.Infrastructure.Exceptions;
+using MantenimientoFlota.Domain.Exceptions;
 
 namespace MantenimientoFlota.Infrastructure.Implementation;
 
@@ -107,22 +107,26 @@ public class ActivoRepository : IActivoRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task UpdateEstadoAsync(Activo activo, int? usuarioId = null)
+    public async Task UpdateEstadoAsync(Activo activo, int? usuarioId = null, string? observacion = null)
     {
-        RegistrarHistorial(activo, usuarioId);
+        RegistrarHistorial(activo, usuarioId, observacion);
         _context.Entry(activo).Property(entidad => entidad.Estado).IsModified = true;
         await _context.SaveChangesAsync();
     }
 
-    private void RegistrarHistorial(Activo activo, int? usuarioId)
+    private void RegistrarHistorial(Activo activo, int? usuarioId, string? observacion = null)
     {
         var anterior = _context.Entry(activo).Property(x => x.Estado).OriginalValue;
         if (anterior == activo.Estado) return;
         if (usuarioId is null) throw new InvalidOperationException("Se requiere usuario para registrar un cambio de estado.");
         _context.Add(new HistorialEstado
         {
-            ActivoId = activo.Id, EstadoAnterior = anterior, EstadoNuevo = activo.Estado,
-            FechaUtc = DateTime.UtcNow, UsuarioId = usuarioId.Value, Observacion = "Cambio administrativo del activo."
+            ActivoId = activo.Id,
+            EstadoAnterior = anterior,
+            EstadoNuevo = activo.Estado,
+            FechaUtc = DateTime.UtcNow,
+            UsuarioId = usuarioId.Value,
+            Observacion = observacion ?? "Cambio administrativo del activo."
         });
     }
 

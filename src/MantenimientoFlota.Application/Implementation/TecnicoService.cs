@@ -5,7 +5,7 @@ using MapsterMapper;
 using MantenimientoFlota.Application.Common;
 using MantenimientoFlota.Domain.DTO.Tecnico;
 using MantenimientoFlota.Application.Interfaces;
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 using MantenimientoFlota.Domain.Entities;
 
 namespace MantenimientoFlota.Application.Implementation;

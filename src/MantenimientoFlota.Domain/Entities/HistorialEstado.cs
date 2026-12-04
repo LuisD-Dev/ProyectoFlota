@@ -13,4 +13,7 @@ public sealed class HistorialEstado
     public int UsuarioId { get; set; }
     public Usuario Usuario { get; set; } = null!;
     public string? Observacion { get; set; }
+    public int? OrdenOrigenId { get; set; }
+    public OrdenMantenimiento? OrdenOrigen { get; set; }
+
 }

@@ -39,6 +39,25 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<Activo>().Property(x => x.UmbralAvisoPreventivo).HasPrecision(5, 2);
+        modelBuilder.Entity<CategoriaActivo>().Property(x => x.UmbralAvisoPreventivo).HasPrecision(5, 2).HasDefaultValue(80m);
+        modelBuilder.Entity<OrdenMantenimiento>().Property(x => x.Diagnostico).HasMaxLength(1000);
+        modelBuilder.Entity<LecturaActivo>(e =>
+        {
+            e.ToTable("LecturasActivo", t => t.HasCheckConstraint("CK_Lecturas_Km", "[Kilometraje] >= 0"));
+            e.HasOne(x => x.Activo).WithMany().HasForeignKey(x => x.ActivoId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Usuario).WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<EntradaStock>(e =>
+        {
+            e.ToTable("EntradasStock", t => t.HasCheckConstraint("CK_Entradas_Cantidad", "[Cantidad] > 0"));
+            e.Property(x => x.Cantidad).HasPrecision(18, 2);
+            e.Property(x => x.Observacion).HasMaxLength(500);
+            e.HasOne(x => x.Repuesto).WithMany().HasForeignKey(x => x.RepuestoId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Usuario).WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<HistorialEstado>().HasOne(x => x.OrdenOrigen).WithMany().HasForeignKey(x => x.OrdenOrigenId).OnDelete(DeleteBehavior.Restrict);
         // Activo
         modelBuilder.Entity<Activo>(entity =>
         {

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using MantenimientoFlota.Api.Middleware;
 using MantenimientoFlota.Infrastructure;
 using Scalar.AspNetCore;
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 using MantenimientoFlota.Infrastructure.Implementation;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.EntityFrameworkCore;
@@ -235,9 +235,10 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<StockSubscriptions>();
 
-builder.Services.AddScoped<
-    IStockBajoNotifier,
-    SignalRStockBajoNotifier>();
+if (builder.Configuration.GetValue<bool>("Research:SignalR:Enabled"))
+    builder.Services.AddScoped<IStockBajoNotifier, SignalRStockBajoNotifier>();
+else
+    builder.Services.AddSingleton<IStockBajoNotifier, StockBajoNotifierDeshabilitado>();
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -250,8 +251,8 @@ if (app.Environment.IsDevelopment())
     }
     catch (Exception exception)
     {
-        app.Logger.LogCritical("Falló la inicialización de Development. ExceptionType={ExceptionType}",
-            exception.GetType().FullName);
+        app.Logger.LogCritical("Falló la inicialización de Development. ExceptionType={ExceptionType} StackTrace={StackTrace}",
+            exception.GetType().FullName, exception.StackTrace);
         throw new InvalidOperationException("No se pudo inicializar la base de Development. El inicio se ha detenido.");
     }
 }
@@ -311,10 +312,11 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapHub<StockHub>(
-    StockHub.Ruta,
-    options =>
-    {
-        options.CloseOnAuthenticationExpiration = true;
-    });
+if (builder.Configuration.GetValue<bool>("Research:SignalR:Enabled"))
+    app.MapHub<StockHub>(
+        StockHub.Ruta,
+        options =>
+        {
+            options.CloseOnAuthenticationExpiration = true;
+        });
 app.Run();

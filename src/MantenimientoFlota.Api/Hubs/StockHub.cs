@@ -1,7 +1,7 @@
 using MantenimientoFlota.Api.Authorization;
 using MantenimientoFlota.Api.Notifications;
 using MantenimientoFlota.Domain.Constants;
-using MantenimientoFlota.Infrastructure.Interfaces;
+using MantenimientoFlota.Domain.Repositories;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
