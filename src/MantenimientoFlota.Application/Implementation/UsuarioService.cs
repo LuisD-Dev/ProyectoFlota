@@ -10,8 +10,16 @@ namespace MantenimientoFlota.Application.Implementation;
 
 public sealed class UsuarioService(IUsuarioRepository repository, IMapper mapper) : IUsuarioService
 {
-    public async Task<Result<IReadOnlyList<UsuarioDto>>> GetAllAsync() =>
-        Result<IReadOnlyList<UsuarioDto>>.Success(mapper.Map<List<UsuarioDto>>(await repository.GetAllAsync()));
+    public async Task<Result<IReadOnlyList<UsuarioDto>>> GetAllAsync(string? rol = null, bool? activo = null)
+    {
+        var usuarios = mapper.Map<List<UsuarioDto>>(await repository.GetAllAsync());
+        var nombreRol = rol?.Trim();
+        var filtrados = usuarios
+            .Where(u => string.IsNullOrEmpty(nombreRol) || u.Rol == nombreRol)
+            .Where(u => activo is null || u.Activo == activo)
+            .ToList();
+        return Result<IReadOnlyList<UsuarioDto>>.Success(filtrados);
+    }
 
     public async Task<Result<UsuarioDto>> GetByIdAsync(int id) =>
         Result<UsuarioDto>.Success(mapper.Map<UsuarioDto>(await BuscarAsync(id)));

@@ -4,7 +4,7 @@ namespace MantenimientoFlota.Application.Interfaces;
 
 public interface IUsuarioService
 {
-    Task<Result<IReadOnlyList<UsuarioDto>>> GetAllAsync();
+    Task<Result<IReadOnlyList<UsuarioDto>>> GetAllAsync(string? rol = null, bool? activo = null);
     Task<Result<UsuarioDto>> GetByIdAsync(int id);
     Task<Result<IReadOnlyList<RolDto>>> GetRolesAsync();
     Task<Result<UsuarioDto>> CreateAsync(CrearUsuarioDto dto);

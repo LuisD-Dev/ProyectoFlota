@@ -17,10 +17,11 @@ namespace MantenimientoFlota.Api.Controllers;
 [Authorize(Policy = AuthorizationPolicies.SoloAdministrador)]
 public sealed class UsuarioController(IUsuarioService service) : ControllerBase
 {
-    /// <summary>Listar usuarios; nunca se incluyen hashes ni contraseñas.</summary>
+    /// <summary>Listar usuarios, con filtros opcionales por rol y por estado; nunca se incluyen hashes ni contraseñas.</summary>
     [ProducesResponseType(typeof(MantenimientoFlota.Domain.DTO.PatternResult.Result<IReadOnlyList<UsuarioDto>>), 200)]
     [HttpGet]
-    public async Task<IActionResult> GetAllAsync() => this.FromResult(await service.GetAllAsync());
+    public async Task<IActionResult> GetAllAsync([FromQuery] string? rol, [FromQuery] bool? activo) =>
+        this.FromResult(await service.GetAllAsync(rol, activo));
 
     /// <summary>Consultar un usuario por identificador.</summary>
     [ProducesResponseType(typeof(MantenimientoFlota.Domain.DTO.PatternResult.Result<UsuarioDto>), 200)]

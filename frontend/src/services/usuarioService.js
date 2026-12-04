@@ -1,8 +1,11 @@
 import { httpClient } from '@/api/httpClient'
 
 export const usuarioService = {
-    async getAll(options) {
-        const result = await httpClient.get('Usuario', options)
+    async getAll(filtros = {}, options) {
+        const result = await httpClient.get('Usuario', {
+            ...options,
+            params: { rol: filtros.rol, activo: filtros.activo },
+        })
         return result.data ?? []
     },
 

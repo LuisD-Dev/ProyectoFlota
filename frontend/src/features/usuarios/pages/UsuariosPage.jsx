@@ -34,8 +34,15 @@ export default function UsuariosPage() {
     loading,
     reload,
   } = useApiQuery(
-    (options) => usuarioService.getAll(options),
-    "usuarios",
+    (options) =>
+      usuarioService.getAll(
+        {
+          rol: rolFiltro,
+          activo: estadoFiltro === "" ? "" : estadoFiltro === "activo",
+        },
+        options,
+      ),
+    `usuarios-${rolFiltro}-${estadoFiltro}`,
     esAdministrador,
   );
 
@@ -108,11 +115,8 @@ export default function UsuariosPage() {
     }
   }
 
-  const visibles = (usuarios ?? []).filter(
-    (u) =>
-      (!rolFiltro || u.rol === rolFiltro) &&
-      (!estadoFiltro || u.activo === (estadoFiltro === "activo")),
-  );
+  // El filtrado por rol y estado lo hace la API.
+  const visibles = usuarios ?? [];
 
   if (!esAdministrador) {
     return <p role="alert">Solo un administrador puede gestionar usuarios.</p>;
