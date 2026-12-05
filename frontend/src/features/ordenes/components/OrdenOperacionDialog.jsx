@@ -47,7 +47,7 @@ export default function OrdenOperacionDialog({
               .search(
                 {
                   page: 1,
-                  pageSize: 100,
+                  pageSize: 50,
                   sortBy: "nombre",
                   sortDirection: "asc",
                 },
